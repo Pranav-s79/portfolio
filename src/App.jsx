@@ -6,9 +6,10 @@ import Experience from './pages/Experience.jsx'
 import Research from './pages/Research.jsx'
 import Projects from './pages/Projects.jsx'
 import ProjectDetail from './pages/ProjectDetail.jsx'
+import NexusArchitecture from './pages/NexusArchitecture.jsx'
 import Skills from './pages/Skills.jsx'
 import { toHref, normalizePath } from './routing.js'
-import { profile, projectBySlug, routeMeta } from './data/portfolio.js'
+import { architectureMeta, profile, projectBySlug, routeMeta } from './data/portfolio.js'
 import './App.css'
 
 // Tiny history-based router. GitHub Pages serves a 404.html SPA fallback
@@ -38,8 +39,16 @@ function useRoute() {
 function resolve(path, navigate) {
   if (path === '/') return { page: <Home navigate={navigate} />, meta: routeMeta['/'], known: true }
   if (path.startsWith('/projects/')) {
-    const project = projectBySlug(path.slice('/projects/'.length))
-    if (project) {
+    const [slug, sub] = path.slice('/projects/'.length).split('/')
+    const project = projectBySlug(slug)
+    if (project && sub === 'architecture' && project.architecture) {
+      return {
+        page: <NexusArchitecture project={project} navigate={navigate} />,
+        meta: architectureMeta(project),
+        known: true,
+      }
+    }
+    if (project && !sub) {
       return {
         page: <ProjectDetail project={project} navigate={navigate} />,
         meta: { title: project.title, description: project.oneLine },

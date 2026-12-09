@@ -3,20 +3,12 @@ import { additionalProjects, featuredProjects } from '../data/portfolio.js'
 import { toHref } from '../routing.js'
 import ProjectModal from '../components/projects/ProjectModal.jsx'
 import StatusMark from '../components/projects/StatusMark.jsx'
-import { DatapathGlyph } from '../components/diagrams/Diagrams.jsx'
+import { DatapathGlyph, HapticGlyph, LoggerGlyph, NexusGlyph } from '../components/diagrams/Diagrams.jsx'
 import { IconExternal, IconGitHub } from '../components/icons.jsx'
 
 const VISUALS = {
   'riscv-processor': <DatapathGlyph />,
-  regdrift: (
-    <pre className="term term--card" aria-hidden="true">
-      <span className="term__dim">$ regdrift check v1.svd v2.svd</span>
-      {'\n'}<span className="term__bad">BREAKING (4)</span>
-      {'\n'}  RD001  STATUS moved 0x8 → 0xC
-      {'\n'}  RD005  CTRL.EN renamed
-      {'\n'}<span className="term__dim">exit 1</span>
-    </pre>
-  ),
+  nexus: <NexusGlyph />,
   crosslayer: (
     <pre className="term term--card" aria-hidden="true">
       <span className="term__dim">$ crosslayer suite reference</span>
@@ -26,6 +18,17 @@ const VISUALS = {
       {'\n'}<span className="term__ok">result    PASSED</span>
     </pre>
   ),
+  regdrift: (
+    <pre className="term term--card" aria-hidden="true">
+      <span className="term__dim">$ regdrift check v1.svd v2.svd</span>
+      {'\n'}<span className="term__bad">BREAKING (4)</span>
+      {'\n'}  RD001  STATUS moved 0x8 → 0xC
+      {'\n'}  RD005  CTRL.EN renamed
+      {'\n'}<span className="term__dim">exit 1</span>
+    </pre>
+  ),
+  'haptic-portal': <HapticGlyph />,
+  'mcu-datalogger': <LoggerGlyph />,
 }
 
 function useLink(navigate) {
@@ -36,67 +39,32 @@ function useLink(navigate) {
   }
 }
 
-function Facts({ facts, className }) {
-  if (!facts?.length) return null
-  return (
-    <dl className={className}>
-      {facts.map((f) => (
-        <div key={f.label}>
-          <dt>{f.label}</dt>
-          <dd>{f.value}</dd>
-        </div>
-      ))}
-    </dl>
-  )
-}
-
-function Feature({ project: p, lead, onLink }) {
+// One card shape for every featured project: picture, title, one line, tools.
+function Card({ project: p, onLink }) {
   const href = `/projects/${p.slug}`
   return (
-    <article className={lead ? 'feature feature--lead' : 'feature'}>
-      <div className="feature__visual">{VISUALS[p.slug]}</div>
-      <div className="feature__body">
-        <p className="feature__meta">
-          <StatusMark status={p.status} />
-          <span>{p.statusNote}</span>
+    <article className="pcard">
+      <div className="pcard__visual">{VISUALS[p.slug]}</div>
+      <div className="pcard__body">
+        <p className="pcard__meta">
+          <StatusMark status={p.status} withLabel />
+          <span className="pcard__when">{p.when}</span>
         </p>
-        <h3 className="feature__title">
+        <h3 className="pcard__title">
           <a href={toHref(href)} onClick={onLink(href)} className="stretch">
             {p.title}
           </a>
         </h3>
-        <p className="feature__one">{p.oneLine}</p>
-        <Facts facts={lead ? p.facts : p.facts.slice(0, 2)} className="facts" />
-        <p className="feature__foot">
-          <span className="feature__stack">{p.stack.join(' · ')}</span>
-          <span className="feature__when">{p.when}</span>
-        </p>
+        <p className="pcard__one">{p.oneLine}</p>
+        <ul className="chips" aria-label="Built with">
+          {p.stack.slice(0, 3).map((t) => (
+            <li key={t}>{t}</li>
+          ))}
+        </ul>
+        <span className="pcard__arrow" aria-hidden="true">
+          →
+        </span>
       </div>
-    </article>
-  )
-}
-
-function Compact({ project: p, onLink }) {
-  const href = `/projects/${p.slug}`
-  return (
-    <article className="compact">
-      <p className="feature__meta">
-        <StatusMark status={p.status} />
-        <span>{p.statusNote}</span>
-      </p>
-      <h3 className="compact__title">
-        <a href={toHref(href)} onClick={onLink(href)} className="stretch">
-          {p.title}
-        </a>
-      </h3>
-      <p className="compact__one">{p.oneLine}</p>
-      <p className="compact__fact">
-        <span className="compact__value">{p.facts[0].value}</span> {p.facts[0].label}
-      </p>
-      <p className="feature__foot">
-        <span className="feature__stack">{p.stack.slice(0, 2).join(' · ')}</span>
-        <span className="feature__when">{p.when}</span>
-      </p>
     </article>
   )
 }
@@ -107,9 +75,6 @@ export default function Projects({ navigate }) {
   const [openSlug, setOpenSlug] = useState(null)
   const moreHeading = useRef(null)
   const justOpened = useRef(false)
-
-  const primary = featuredProjects.slice(0, 3)
-  const secondary = featuredProjects.slice(3)
 
   const open = additionalProjects.find((p) => p.slug === openSlug) || null
   const openIndex = open ? additionalProjects.indexOf(open) : -1
@@ -146,20 +111,17 @@ export default function Projects({ navigate }) {
       </header>
 
       <section className="featured" aria-labelledby="featured-title">
-        <h2 className="section-title" id="featured-title">
+        <h2 className="sr-only" id="featured-title">
           Featured
         </h2>
 
-        <div className="featured__primary">
-          {primary.map((p, i) => (
-            <Feature key={p.slug} project={p} lead={i === 0} onLink={onLink} />
+        <div className="pgrid">
+          {featuredProjects.map((p) => (
+            <Card key={p.slug} project={p} onLink={onLink} />
           ))}
-        </div>
-
-        <div className="featured__secondary">
-          {secondary.map((p) => (
-            <Compact key={p.slug} project={p} onLink={onLink} />
-          ))}
+          <div className="pcard pcard--soon">
+            <p className="pcard__soon-title">More projects incoming</p>
+          </div>
         </div>
 
         <div className="featured__more">

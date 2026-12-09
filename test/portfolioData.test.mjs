@@ -3,6 +3,7 @@ import test from 'node:test'
 
 import {
   STATUS_LABEL,
+  architectureMeta,
   additionalProjects,
   experience,
   featuredProjects,
@@ -30,17 +31,12 @@ test('home profile uses the current focus and contact details', () => {
   assert.equal(routeMeta['/resume'], undefined)
 })
 
-test('featured set is the selected projects, in order, with POLITE held back', () => {
+test('featured set is the selected projects, in order, with POLITE and the data logger held back', () => {
   assert.deepEqual(
     featuredProjects.map((p) => p.title),
-    [
-      'RV32I RISC-V Processor',
-      'CrossLayer',
-      'Regdrift',
-      'Haptic Portal',
-      'MCU Data Logger PCB',
-    ],
+    ['NEXUS Multithreaded Processor', 'RV32I RISC-V Processor', 'CrossLayer', 'Regdrift', 'Haptic Portal'],
   )
+  assert.equal(projectBySlug('mcu-datalogger'), null)
 })
 
 test('project slugs are unique and URL-safe', () => {
@@ -53,16 +49,15 @@ test('every project has a known status', () => {
   for (const p of projects) assert.ok(STATUS_LABEL[p.status], `${p.slug} status "${p.status}"`)
 })
 
-test('every featured project has a complete case study', () => {
+test('every featured project has a short case study', () => {
+  const words = (t) => t.trim().split(/\s+/).length
   for (const p of featuredProjects) {
     const cs = p.caseStudy
     assert.ok(cs, p.slug)
-    assert.ok(cs.problem.length > 40, `${p.slug} problem`)
-    assert.ok(cs.architecture.length > 0, `${p.slug} architecture`)
-    assert.ok(cs.contribution.length > 0, `${p.slug} contribution`)
-    assert.ok(cs.decisions.length > 0, `${p.slug} decisions`)
-    assert.ok(cs.verification.length > 0, `${p.slug} verification`)
-    assert.ok(cs.results?.text, `${p.slug} results`)
+    assert.ok(cs.inspiration && words(cs.inspiration) <= 35, `${p.slug} inspiration is 1-2 short sentences`)
+    assert.ok(cs.how && words(cs.how) <= 35, `${p.slug} how it works stays short`)
+    assert.ok(cs.decisions.length > 0 && cs.decisions.length <= 3, `${p.slug} decisions`)
+    for (const d of cs.decisions) assert.ok(words(d.body) <= 14, `${p.slug} decision "${d.title}" is one short line`)
     assert.ok(cs.now, `${p.slug} status now`)
     assert.ok(Array.isArray(cs.next), `${p.slug} next steps`)
     assert.ok(p.facts?.length >= 2, `${p.slug} needs at least two key facts`)
@@ -96,16 +91,50 @@ test('every section route has metadata', () => {
   }
 })
 
-test('experience roles are worded as agreed', () => {
+test('experience roles are worded as agreed, one short sentence each', () => {
   const byId = Object.fromEntries(experience.map((e) => [e.id, e]))
   assert.equal(byId['aggies-create-consultancy'].role, 'Consultancy Team Member')
   assert.equal(byId['aggies-create-consultancy'].org, 'Aggies Create')
   assert.equal(byId['aggies-create-consultancy'].client, 'Shallow Sports Boats')
+  assert.equal(byId['aggies-create-consultancy'].summary, 'Building an autonomous survey vessel.')
   assert.doesNotMatch(JSON.stringify(byId['aggies-create-consultancy']), /intern/i)
-  assert.equal(byId['rev-silicon'].role, 'Treasurer & Architecture Team Member')
+  const rev = byId['rev-silicon']
   assert.deepEqual(
-    byId['rev-silicon'].groups.map((g) => g.label),
-    ['Treasurer', 'Architecture'],
+    rev.positions.map((p) => [p.title, p.when]),
+    [
+      ['Architecture', 'Aug 2026 – Present'],
+      ['Treasurer', 'Aug 2026 – Present'],
+    ],
   )
-  assert.doesNotMatch(JSON.stringify(byId['rev-silicon']), /tape-?out|led the|fabricated/i)
+  assert.match(rev.positions[0].summary, /^Contributed to POLITE/)
+  // a contribution, not the team lead's role; no submission date
+  assert.doesNotMatch(JSON.stringify(rev), /led|leading|GDSII|nov|25/i)
+  for (const e of experience) {
+    for (const line of e.positions ? e.positions.map((p) => p.summary).filter(Boolean) : [e.summary]) {
+      assert.ok(line, `${e.id} summary`)
+      assert.ok(line.split(/\s+/).length <= 12, `${e.id}: "${line}" is short`)
+    }
+    for (const k of ['about', 'notes', 'groups']) assert.equal(e[k], undefined, `${e.id} has no ${k}`)
+  }
+})
+
+test('NEXUS is featured, design-stage, and owns the only architecture explorer', async () => {
+  const nexus = projectBySlug('nexus')
+  assert.ok(nexus)
+  assert.equal(nexus.status, 'design')
+  assert.ok(nexus.diagram)
+  assert.deepEqual(
+    featuredProjects.filter((p) => p.architecture).map((p) => p.slug),
+    ['nexus'],
+  )
+  assert.equal(architectureMeta(nexus).title, 'NEXUS architecture')
+  assert.equal(nexus.featured, 1)
+  assert.equal(nexus.when, 'Dec 2026 – Present')
+  // a design snapshot must not claim measured results
+  assert.match(nexus.caseStudy.now, /nothing benchmarked/i)
+  assert.equal(nexus.caseStudy.evidence, undefined)
+
+  const { blocks, nodes, laneModes } = await import('../src/data/nexusArchitecture.js')
+  for (const [id] of nodes) assert.ok(blocks[id], `diagram node "${id}" has a block description`)
+  for (const m of laneModes) assert.equal(m.reduce((a, b) => a + b, 0), 32, `lane mode ${m.join('+')} fills 32 bits`)
 })

@@ -5,7 +5,7 @@
 // description, and canonical URL for link previews. The client router takes
 // over from there. Run after `vite build`.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { featuredProjects, profile, routeMeta } from '../src/data/portfolio.js'
+import { architectureMeta, featuredProjects, profile, routeMeta } from '../src/data/portfolio.js'
 
 const SITE = 'https://pranavsen.dev'
 const index = 'dist/index.html'
@@ -22,6 +22,9 @@ const routes = [
     .filter(([path]) => path !== '/')
     .map(([path, m]) => ({ path, ...m })),
   ...featuredProjects.map((p) => ({ path: `/projects/${p.slug}`, title: p.title, description: p.oneLine })),
+  ...featuredProjects
+    .filter((p) => p.architecture)
+    .map((p) => ({ path: `/projects/${p.slug}/architecture`, ...architectureMeta(p) })),
 ]
 
 function withMeta(page, { path, title, description }) {

@@ -44,7 +44,7 @@ export const routeMeta = {
   },
   '/projects': {
     title: 'Projects',
-    description: 'An RV32I processor, cross-layer verification tooling, a register-map CI gate, and embedded hardware.',
+    description: 'A multithreaded processor design, an RV32I core, verification tooling, and more.',
   },
   '/skills': { title: 'Skills', description: 'Hardware, embedded, robotics, and software skills, mapped by domain.' },
 }
@@ -123,6 +123,7 @@ export const publications = [
 // ---- Projects ----
 // status: 'complete' | 'in-progress' | 'design' (designed, not built yet)
 // featured: position in the featured set (1-6); everything else is "additional".
+// architecture: true adds a /projects/<slug>/architecture explorer page.
 export const STATUS_LABEL = {
   complete: 'Complete',
   'in-progress': 'In progress',
@@ -131,86 +132,46 @@ export const STATUS_LABEL = {
 
 export const projects = [
   // ------------------------------------------------------------ featured
+  // caseStudy: inspiration (1–2 sentences), how (1–2 sentences), decisions
+  // (one short line each), now, next. evidence is optional: only where real
+  // output shows the thing working.
   {
-    slug: 'polite-accelerator',
-    // Hidden for now: kept here so it can come back by deleting `hidden`.
-    hidden: true,
+    slug: 'nexus',
     featured: 1,
-    title: 'POLITE AI Inference Accelerator',
-    short: 'POLITE',
+    title: 'NEXUS Multithreaded Processor',
+    short: 'NEXUS',
     theme: 'hardware',
-    when: 'Aug 2026 – Present',
-    status: 'in-progress',
-    statusNote: 'Architecture defined; RTL and verification in progress',
-    role: 'Student chip-design team',
-    oneLine: 'We are designing a compact INT8 matrix-multiply accelerator for the open SkyWater 130 nm process.',
-    stack: ['Verilog', 'SKY130', 'OpenLane'],
+    when: 'Dec 2026 – Present',
+    status: 'design',
+    statusNote: 'V1 architecture defined',
+    role: null,
+    oneLine: 'An 8-thread RV32I processor that packs small operations together so they can share 32-bit ALUs.',
+    stack: ['RV32I', 'Artix-7 FPGA', 'Basys 3', 'Python'],
     facts: [
-      { value: '4×4', label: 'weight-stationary PE array' },
-      { value: 'INT8 → INT32', label: 'signed multiply, 32-bit accumulate' },
-      { value: '16', label: 'MACs per cycle at peak' },
+      { value: '8', label: 'hardware threads' },
+      { value: '2 × 32-bit', label: 'lanes of 8-bit slices' },
+      { value: '8–32 bit', label: 'width, chosen per instruction' },
     ],
     repo: null,
     demo: null,
-    diagram: 'polite',
+    diagram: 'nexus',
+    architecture: true,
     caseStudy: {
-      problem:
-        'Neural-network inference spends much of its time on matrix multiplication, but an open 130 nm shuttle leaves little room for memory or a wide host interface. We therefore use the available area for reusable multiply-accumulate hardware and keep the rest of the workload on the host.',
-      architecture: [
-        'The host sends commands and data over an SPI-style interface. A loader places one INT8 weight in each of the 16 processing elements, one column per cycle. Activations enter four at a time through a skew stage that lines each row up with the right cycle.',
-        'Each PE multiplies its activation by its stored weight and adds the product into its own 32-bit accumulator. When the inner dimension is finished, the accumulators turn into a shift register and drain one row per cycle into an output collector, an optional residual-add and ReLU stage, and back to the host.',
-      ],
-      diagramCaption:
-        'One tile moving through the chip. Weights stay put; activations stream in from the left; finished sums drain downward.',
-      contribution: [
-        'The team is split across array and dataflow, arithmetic and verification, and integration and I/O.',
-        'My work focuses on the dataflow, memory organization, and interfaces between blocks.',
-      ],
+      inspiration:
+        'Exploring where CPU and GPU architecture meet: CPU-style threads, GPU-style packed math, and the pipeline that balances the two.',
+      how: 'Hardware checks how many bits each operand really needs, then packs several narrow operations into two 32-bit lanes built from 8-bit slices.',
       decisions: [
-        {
-          title: 'Weight-stationary, local accumulate',
-          body: 'Weights stay in each PE for a whole tile and partial sums never move between PEs. That cuts weight traffic over a narrow interface and keeps every PE identical. The cost is a drain phase between tiles.',
-        },
-        {
-          title: 'Shift-register drain instead of a column mux',
-          body: 'Accumulators double as a vertical shift register, so results leave over short local wires instead of a wide central mux. Draining overwrites the results, so every tile starts by clearing its accumulators.',
-        },
-        {
-          title: '32-bit accumulators',
-          body: 'An INT8 × INT8 product needs about 16 bits, and a tile can sum up to 256 of them. 32 bits keeps the sum exact and lets the chip return raw results. An earlier note proposed 24 bits; the interface contracts use 32.',
-        },
-        {
-          title: 'Two weight banks per PE',
-          body: 'The next tile’s weights load into the idle bank while the current tile computes, hiding the four-cycle load. The controller must never swap banks mid-accumulation.',
-        },
-        {
-          title: 'The host keeps the rest',
-          body: 'Softmax, normalization, and requantization stay in software. On-chip area goes to MACs, plus a small residual-add and ReLU stage.',
-        },
+        { title: 'Split lanes, not fixed ALUs', body: 'One lane runs a 32-bit op or up to four 8-bit ones.' },
+        { title: 'Width from real values', body: 'No compiler hints, and nothing is silently truncated.' },
+        { title: 'Simple per-thread order', body: 'Easy to verify. Throughput comes from many threads.' },
       ],
-      verificationIntro: 'Planned. Every level is checked against a bit-exact software golden model:',
-      verification: [
-        'MAC: signed INT8 × INT8 accumulates correctly into INT32',
-        'PE and array: load, compute, and drain modes switch cleanly; skew and weight mapping give the right 16 sums',
-        'Drain: rows leave bottom-first, exactly once, including when the back end stalls',
-        'Controller: accumulator clear, enable, weight load, and bank swaps are legal on every cycle',
-        'End to end: a host command sequence returns the golden 16-value result; then gate-level and timing checks after place-and-route',
-      ],
-      results: {
-        text: 'No measured results yet. At the 66 MHz planning target, a fully busy array would peak at about 1.06 billion MACs per second. Real throughput will be lower once loading, draining, and I/O are counted.',
-      },
-      now: 'The architecture and block interfaces are defined. Two items are still open: the exact MAC pipeline latency, and how much on-chip activation buffering the area budget allows.',
-      next: [
-        'Settle the MAC pipeline latency across the timing contracts',
-        'Decide whether a deeper activation buffer is worth its area',
-        'RTL for each block, checked against the golden model',
-        'Synthesis and place-and-route in OpenLane to check area and timing',
-      ],
+      now: 'Architecture defined. Nothing benchmarked yet.',
+      next: ['Build and verify V1', 'Synthesize for the Artix-7', 'Benchmark against a scalar core'],
     },
   },
   {
     slug: 'riscv-processor',
-    featured: 1,
+    featured: 2,
     title: 'RV32I RISC-V Processor',
     short: 'RV32I',
     theme: 'hardware',
@@ -218,133 +179,78 @@ export const projects = [
     status: 'in-progress',
     statusNote: 'Single-cycle core verified · pipeline next',
     role: 'Solo project',
-    oneLine: 'I am building a 32-bit RISC-V core in SystemVerilog and taking it from a verified single-cycle design to a pipelined FPGA implementation.',
+    oneLine: 'A 32-bit RISC-V core in SystemVerilog, going from a verified single-cycle design to a pipelined FPGA build.',
     stack: ['SystemVerilog', 'Icarus Verilog', 'Vivado', 'Python'],
     facts: [
       { value: '11 / 11', label: 'programs match the reference model' },
-      { value: '≈36,000', label: 'self-checking unit-test checks' },
-      { value: '≈58 MHz', label: 'estimated Fmax, single-cycle baseline' },
+      { value: '≈36,000', label: 'self-checking test checks' },
+      { value: '≈58 MHz', label: 'estimated Fmax, single-cycle' },
     ],
     repo: null,
     demo: null,
     diagram: 'rv32i',
     caseStudy: {
-      problem:
-        'The first goal is to implement the full RV32I instruction set correctly, including its corner cases. Once that baseline is verified and measured, I can pipeline the design without guessing whether a later failure came from the ISA logic or the optimization.',
-      architecture: [
-        'Phase 1 is single-cycle: fetch through writeback in one clock. The memories live outside the core, so the core synthesizes and gets measured on its own.',
-        'Illegal instructions, misaligned or out-of-range accesses, ECALL, and EBREAK halt the core with a cause code.',
-      ],
-      diagramCaption: 'Phase 1 datapath.',
-      contribution: [
-        'This is a solo project. I defined the phase plan, architecture, verification strategy, Vivado flow, and initial module designs.',
-        'I finished the Phase 1 RTL with AI assistance documented in the repository. I am writing the pipeline RTL myself.',
-      ],
+      inspiration: 'I wanted to understand a CPU from the ground up, so I am building one: correct first, then fast.',
+      how: 'Phase 1 runs each instruction in one clock and is checked against a Python reference model. The pipeline builds on that baseline.',
       decisions: [
-        { title: 'Single-cycle first', body: 'The single-cycle core provides a known-good CPI 1 baseline at about 58 MHz. Every later phase can be compared against it.' },
-        { title: 'Branches skip the ALU', body: 'A separate adder shortens the branch path and keeps the ALU simpler.' },
-        { title: 'Traps just halt', body: 'Cause and value registers provide enough state for verification. Full CSR support can come later.' },
+        { title: 'Single-cycle first', body: 'A known-good baseline for every later phase.' },
+        { title: 'Branches skip the ALU', body: 'A separate adder shortens the branch path.' },
+        { title: 'Traps just halt', body: 'Enough for verification. Full CSRs can come later.' },
       ],
-      verification: [
-        '8 self-checking testbenches, ~36k checks, including 5,000 random ALU vectors',
-        '11 programs, compiled C included, traced instruction by instruction against a Python ISA model',
-        'The same suite passes in Icarus Verilog and Vivado xsim',
-      ],
-      output: {
-        label: 'make test · Icarus Verilog 11 · Oct 29, 2026 (excerpt)',
-        lines: [
-          'PASS: tb_register_file (2102 checks)',
-          'PASS: tb_alu (5025 checks)',
-          'PASS: tb_immediate_generator (10020 checks)',
-          'PASS: tb_control_unit (15656 checks)',
-          'PASS: tb_branch_unit (3020 checks)',
-          '==== ALL UNIT TESTS PASSED ====',
-          'PASS: rv32i_full                397 instructions retired, trap cause=11 pc=0x000005f4',
-          'PASS: c_simple                   27 instructions retired, trap cause=11 pc=0x00000008',
-          'PASS: trap_illegal                3 instructions retired, trap cause= 2 pc=0x0000000c',
-          'PASS: trap_store_fault            7 instructions retired, trap cause= 7 pc=0x0000001c',
-          '==== CORE TESTS: all 11 programs PASSED (RTL matches reference model) ====',
-        ],
-      },
-      results: {
-        text: 'Vivado 2026.1 on an XC7Z010, against a 10 ns reference clock.',
-        table: [
-          ['Estimated Fmax', '≈58 MHz'],
-          ['Worst negative slack', '−7.194 ns'],
-          ['Critical path', '19 logic levels, 79% routing'],
-          ['LUTs (core + 8 KiB memory)', '2,054 of 17,600'],
-          ['Latches', '0'],
-        ],
-      },
-      now: 'Phase 1 passes in simulation, but I have not run it on the board yet.',
-      next: ['5-stage pipeline', 'Hazard detection and forwarding', 'Board bring-up and a clock sweep'],
+      now: 'Phase 1 passes in simulation. Not on the board yet.',
+      next: ['5-stage pipeline', 'Hazard detection and forwarding', 'Board bring-up'],
     },
   },
   {
     slug: 'crosslayer',
-    featured: 2,
+    featured: 3,
     title: 'CrossLayer',
     short: 'CrossLayer',
     theme: 'software',
     when: 'Nov 2026 – Present',
     status: 'in-progress',
-    statusNote: 'Phase 3 of 15 · RTL verification working',
+    statusNote: 'Phase 3 of 15',
     role: 'Solo project',
-    oneLine: 'CrossLayer checks timing, ordering, and data-loss contracts across hardware and software using evidence from real runs.',
+    oneLine: 'Checks timing, ordering, and data-loss contracts between hardware and software, using evidence from real runs.',
     stack: ['Python', 'Icarus Verilog', 'PicoRV32'],
     facts: [
       { value: '6', label: 'contract rule kinds' },
       { value: '7', label: 'faults injected into real RTL' },
-      { value: '6.6 s → 0.21 s', label: '80k-event check after a review fix' },
+      { value: '6.6 s → 0.21 s', label: '80k-event check, after a fix' },
     ],
     repo: 'https://github.com/Pranav-s79/Cross-Layer-Systems-Test-Platform',
     demo: null,
     diagram: 'crosslayer',
     caseStudy: {
-      problem: 'Hardware and software can pass their own tests and still fail when they interact. CrossLayer checks the timing, data-loss, and ordering assumptions that sit between those components.',
-      architecture: [
-        'Adapters turn raw logs from a target, like an RTL sim or firmware, into normalized events. The core never imports a target.',
-        'A contract engine checks those events against YAML contracts and writes a run bundle: verdicts, evidence linked to the exact log line, and replay data.',
-      ],
-      diagramCaption: 'Adapters on the left of the line, the core on the right.',
-      contribution: ['I built the contract language, engine, adapters, CLI, reports, and test suite as a solo project.'],
+      inspiration: 'Hardware and software can each pass their own tests and still break each other. I wanted to test the boundary itself.',
+      how: 'Adapters turn logs from real runs into events. A contract engine checks them against YAML rules and links every verdict to its evidence.',
       decisions: [
-        { title: 'No evidence, no pass', body: 'Verdicts are PASS, FAIL, or INCONCLUSIVE. A run with a truncated log cannot pass.' },
-        { title: 'The core knows no targets', body: 'RTL support lives in an adapter, so adding it required no changes to the core engine.' },
-        { title: 'Real RTL', body: 'The reference target runs an unmodified PicoRV32 under Icarus in lockstep with an ISA model.' },
+        { title: 'No evidence, no pass', body: 'A truncated log can never pass.' },
+        { title: 'The core knows no targets', body: 'New targets plug in as adapters.' },
+        { title: 'Real RTL', body: 'Tested on an unmodified PicoRV32 core.' },
       ],
-      verification: [
-        'Every injected fault has to trip exactly its target contracts; the baseline has to pass all of them',
-        '7 faults planted in the RISC-V core, from an inverted BNE to a wrong store byte lane',
-        'CI on Linux and Windows, Python 3.11 to 3.14',
-      ],
-      output: {
-        label: 'crosslayer suite experiments/reference/suite.yaml · Nov 9, 2026',
-        lines: [
-          'suite     reference (6 experiments)',
-          '  MET      baseline                 expect PASS         got PASS',
-          '  MET      silent_drop              expect FAIL         got FAIL',
-          '  MET      slow_consumer            expect FAIL         got FAIL',
-          '  MET      corrupt_checksum         expect FAIL         got FAIL',
-          '  MET      duplicate_completion     expect FAIL         got FAIL',
-          '  MET      reorder                  expect FAIL         got FAIL',
-          'result    PASSED',
-          '',
-          '$ crosslayer run experiments/reference/fault_silent_drop.yaml',
-          'verdict   FAIL',
-          '  FAIL    pipeline.rx_accounted          397/400 triggers answered within 5 ms; 3 violations',
-          '  PASS    pipeline.packet_lifecycle      397 transitions across 400 entities; 0 illegal',
-          '  FAIL    pipeline.counter_conservation  held for 0/1 events',
-        ],
+      now: 'Phases 1–3 of 15 done.',
+      next: ['5G RAN and core logs', 'Hardware-in-the-loop', 'Fault localization'],
+      evidence: {
+        output: {
+          label: 'crosslayer suite experiments/reference/suite.yaml',
+          lines: [
+            'suite     reference (6 experiments)',
+            '  MET      baseline                 expect PASS         got PASS',
+            '  MET      silent_drop              expect FAIL         got FAIL',
+            '  MET      slow_consumer            expect FAIL         got FAIL',
+            '  MET      corrupt_checksum         expect FAIL         got FAIL',
+            '  MET      duplicate_completion     expect FAIL         got FAIL',
+            '  MET      reorder                  expect FAIL         got FAIL',
+            'result    PASSED',
+          ],
+        },
       },
-      results: { text: 'A review pass fixed 13 bugs. The biggest one: an 80k-event check went from 6.6 s to 0.21 s.' },
-      now: 'Phases 1–3 of 15 are done.',
-      next: ['5G RAN and core log analysis', 'Firmware and hardware-in-the-loop', 'Fault localization'],
     },
   },
   {
     slug: 'regdrift',
-    featured: 3,
+    featured: 4,
     title: 'Regdrift',
     short: 'Regdrift',
     theme: 'software',
@@ -352,7 +258,7 @@ export const projects = [
     status: 'complete',
     statusNote: 'Public alpha on PyPI',
     role: 'Solo project',
-    oneLine: 'Regdrift compares two register maps in CI and flags changes that would break existing firmware before they merge.',
+    oneLine: 'Compares two register maps in CI and flags changes that would break existing firmware.',
     stack: ['Python', 'CMSIS-SVD', 'GitHub Actions'],
     facts: [
       { value: '22', label: 'classes of breaking change' },
@@ -364,54 +270,43 @@ export const projects = [
     demoLabel: 'PyPI',
     diagram: 'regdrift',
     caseStudy: {
-      problem: 'A driver can still compile after a register moves, even though every write now reaches the wrong address. Regdrift catches that kind of interface break before it reaches firmware.',
-      architecture: [
-        'Parses two CMSIS-SVD revisions into one resolved model, matches peripherals, registers, and fields, and classifies every difference.',
-        'Output is text, JSON, or GitHub annotations, and the exit code gates the merge. Ships as a CLI and a GitHub Action.',
-      ],
-      diagramCaption: 'Two revisions in, one verdict out.',
-      contribution: ['I built the parser, matcher, rule engine, CLI, GitHub Action, and PyPI release as a solo project.'],
+      inspiration:
+        'A register can move and the driver still compiles, but every write lands at the wrong address. I wanted CI to catch that before firmware does.',
+      how: 'It matches every peripheral, register, and field across two revisions and fails the merge on breaking changes.',
       decisions: [
-        { title: 'Careful with renames', body: 'Only exact structural matches count as renames. Anything less certain is reported as a removal and an addition.' },
-        { title: 'Rules with IDs', body: 'Every verdict points back to one of 22 published rules, which makes CI output traceable.' },
-        { title: 'Allow by path', body: 'Intentional breaks are approved one register at a time rather than disabling an entire rule.' },
+        { title: 'Careful with renames', body: 'Only exact structural matches count.' },
+        { title: 'Rules with IDs', body: 'Every verdict traces to one of 22 rules.' },
+        { title: 'Allow by path', body: 'Intentional breaks are approved one register at a time.' },
       ],
-      verification: [
-        '330 automated tests: unit, CLI, fuzz, and golden output',
-        '15 real microcontroller definitions from 5 vendors',
-        'A mutation harness that proves every rule fires on real models',
-      ],
-      output: {
-        label: 'regdrift check demo/chip_v1.svd demo/chip_v2.svd',
-        lines: [
-          'BREAKING (4)',
-          '  RD015  interrupt ACCEL.ACCEL_DONE renumbered 17 -> 18',
-          '  RD005  field ACCEL.CTRL.ENABLE renamed (was EN; exact structural match)',
-          '  RD001  register ACCEL.STATUS address moved 0x8 -> 0xC',
-          '  RD017  field ACCEL.STATUS.DONE write semantics changed oneToClear -> oneToSet',
-          '',
-          'WARNING (1)',
-          '  RD010  register ACCEL.STATUS reset value changed 0x1 -> 0x0',
-          '',
-          '4 breaking, 1 warning, 1 safe, 0 allowed',
-        ],
+      now: 'Public alpha on PyPI and as a GitHub Action.',
+      next: [],
+      evidence: {
+        output: {
+          label: 'regdrift check demo/chip_v1.svd demo/chip_v2.svd',
+          lines: [
+            'BREAKING (4)',
+            '  RD015  interrupt ACCEL.ACCEL_DONE renumbered 17 -> 18',
+            '  RD005  field ACCEL.CTRL.ENABLE renamed (was EN; exact structural match)',
+            '  RD001  register ACCEL.STATUS address moved 0x8 -> 0xC',
+            '  RD017  field ACCEL.STATUS.DONE write semantics changed oneToClear -> oneToSet',
+            '',
+            '4 breaking, 1 warning, 1 safe, 0 allowed',
+          ],
+        },
       },
-      results: { text: '0.1.0a3 is on PyPI and works as a GitHub Action.' },
-      now: 'Public alpha.',
-      next: ['Close the gaps listed in RULES.md'],
     },
   },
   {
     slug: 'haptic-portal',
-    featured: 4,
+    featured: 5,
     title: 'Haptic Portal',
     short: 'Haptic Portal',
     theme: 'software',
     when: 'Jan – May 2026',
     status: 'complete',
-    statusNote: 'Built, demoed, and won Best Pitch',
+    statusNote: 'Won Best Pitch',
     role: 'Five-person team',
-    oneLine: 'We turned hand-depth data from a stereo camera into a 5×5 grid of vibration that updates at 30 Hz.',
+    oneLine: 'Turns hand-depth data from a stereo camera into a 5×5 grid of vibration, updated 30 times a second.',
     stack: ['Python', 'OAK-D', 'MediaPipe', 'MicroPython'],
     facts: [
       { value: '30 Hz', label: 'feedback updates' },
@@ -429,30 +324,22 @@ export const projects = [
     demoLabel: 'Project site',
     diagram: null,
     caseStudy: {
-      problem: 'Most telepresence systems carry sight and sound but provide no sense of touch. We built a prototype that maps the depth around a remote hand onto a wearable vibration array.',
-      architecture: [
-        'An OAK-D camera streams color and depth. MediaPipe finds the hand, and the depth around it is cropped into a 5×5 grid.',
-        'Temporal and median filters calm the sensor noise, then the grid goes over UDP to a Pico W driving the motor array.',
-      ],
-      contribution: [
-        'Depth capture and visualization on the OAK-D',
-        'The hand-tracking pipeline: landmarks to a filtered 5×5 grid, with calibration that persists between runs',
-        'The MicroPython UDP receiver on the Pico W',
-      ],
+      inspiration: 'Video calls carry sight and sound but no touch. We wanted to feel the shape of a hand from across the room.',
+      how: 'A stereo camera tracks the hand, crops the depth around it into a 5×5 grid, and streams it to a wearable motor array.',
       decisions: [
-        { title: 'MediaPipe over YOLO', body: 'Hand landmarks let us crop depth around the hand more precisely than a bounding-box detector.' },
-        { title: 'A 25-zone grid', body: 'The grid is small enough to transmit every frame and maps directly to the 25 motors.' },
-        { title: 'Filter before the motors', body: 'We accepted a small amount of latency to prevent noisy depth readings from making the vibration jitter.' },
+        { title: 'MediaPipe over YOLO', body: 'Landmarks crop depth tighter than a bounding box.' },
+        { title: 'A 25-zone grid', body: 'Small enough to send every frame, one motor per zone.' },
+        { title: 'Filter first', body: 'A little latency in exchange for no jitter.' },
       ],
-      verification: ['Live FPS profiling against the 30 Hz target', 'A depth-matrix check script and baseline measurements', 'Header and size checks on every packet the Pico receives'],
-      results: { text: 'Best Pitch ($250), and Best Presentation at Aggies Create.' },
-      now: 'We completed and demonstrated the prototype in spring 2026.',
+      now: 'Built and demoed in spring 2026.',
       next: [],
     },
   },
   {
     slug: 'mcu-datalogger',
-    featured: 5,
+    // Hidden for now: kept here so it can come back by deleting `hidden`.
+    hidden: true,
+    featured: 6,
     title: 'MCU Data Logger PCB',
     short: 'Data Logger',
     theme: 'hardware',
@@ -460,7 +347,7 @@ export const projects = [
     status: 'design',
     statusNote: 'Schematic done · layout next',
     role: 'Solo project',
-    oneLine: 'I designed a standalone ATmega328P data logger with a battery-backed clock and 256 KB of I²C EEPROM.',
+    oneLine: 'A standalone ATmega328P data logger with a battery-backed clock and 256 KB of I²C EEPROM.',
     stack: ['KiCad 9', 'ATmega328P', 'I²C'],
     facts: [
       { value: '256 KB', label: 'EEPROM across two 24LC1025s' },
@@ -470,22 +357,49 @@ export const projects = [
     demo: null,
     diagram: 'datalogger',
     caseStudy: {
-      problem: 'The logger needs to collect sensor data for days without a computer attached and preserve accurate timestamps through a power loss.',
-      architecture: [
-        'An ATmega328P on a 16 MHz crystal. A DS1337 clock keeps time on its own 32.768 kHz crystal and a backup battery.',
-        'Two 24LC1025 EEPROMs share the clock’s I²C bus. A 2×3 ISP header programs the chip, and two LEDs show status.',
-      ],
-      diagramCaption: 'Drawn from the KiCad schematic.',
-      contribution: ['I selected the parts and created the footprints and schematic in KiCad 9 as a solo project.'],
+      inspiration: 'A logger that collects sensor data for days with no computer attached, and keeps accurate time through a power loss.',
+      how: 'An ATmega328P, a battery-backed DS1337 clock, and two 128 KB EEPROMs share one I²C bus.',
       decisions: [
-        { title: 'EEPROM instead of an SD card', body: 'The clock and storage share one I²C bus, which keeps the design simple. The tradeoff is a 256 KB capacity and finite write endurance.' },
-        { title: 'Battery-backed clock', body: 'The separate clock keeps timestamps valid through a power loss without relying on the MCU.' },
-        { title: 'ISP header', body: 'The header programs the bare chip directly, so the board does not need a USB bridge or bootloader.' },
+        { title: 'EEPROM over SD', body: 'One shared I²C bus keeps the design simple.' },
+        { title: 'Battery-backed clock', body: 'Timestamps survive a power loss.' },
+        { title: 'ISP header', body: 'No USB bridge or bootloader needed.' },
       ],
-      verification: ['ERC in KiCad before layout', 'Bring-up: I²C scan, clock set and read, EEPROM write and read-back'],
-      results: { text: 'The board has not been fabricated yet, so there are no measured results.' },
-      now: 'The schematic is complete. Layout has not started yet.',
-      next: ['Footprints and ERC', 'Two-layer layout', 'Fab and bring-up'],
+      now: 'Schematic complete. Layout not started.',
+      next: ['Two-layer layout', 'Fab and bring-up'],
+    },
+  },
+  {
+    slug: 'polite-accelerator',
+    // Hidden for now: kept here so it can come back by deleting `hidden`.
+    hidden: true,
+    featured: 7,
+    title: 'POLITE AI Inference Accelerator',
+    short: 'POLITE',
+    theme: 'hardware',
+    when: 'Aug 2026 – Present',
+    status: 'in-progress',
+    statusNote: 'Architecture defined; RTL and verification in progress',
+    role: 'Student chip-design team',
+    oneLine: 'A compact INT8 matrix-multiply accelerator for the open SkyWater 130 nm process.',
+    stack: ['Verilog', 'SKY130', 'OpenLane'],
+    facts: [
+      { value: '4×4', label: 'weight-stationary PE array' },
+      { value: 'INT8 → INT32', label: 'signed multiply, 32-bit accumulate' },
+      { value: '16', label: 'MACs per cycle at peak' },
+    ],
+    repo: null,
+    demo: null,
+    diagram: 'polite',
+    caseStudy: {
+      inspiration: 'Inference is mostly matrix multiplication, and an open 130 nm shuttle has little room to spare. Spend the area on MACs.',
+      how: 'Weights stay in a 4×4 array of processing elements while activations stream through. Finished sums drain down and back to the host.',
+      decisions: [
+        { title: 'Weight-stationary', body: 'Cuts weight traffic over a narrow interface.' },
+        { title: 'Shift-register drain', body: 'Short local wires instead of a wide mux.' },
+        { title: '32-bit accumulators', body: 'Sums stay exact across a full tile.' },
+      ],
+      now: 'Architecture and block interfaces defined.',
+      next: ['RTL against the golden model', 'Synthesis and place-and-route'],
     },
   },
 
@@ -580,6 +494,10 @@ const visible = projects.filter((p) => !p.hidden)
 export const featuredProjects = visible.filter((p) => p.featured).sort((a, b) => a.featured - b.featured)
 export const additionalProjects = visible.filter((p) => !p.featured)
 export const projectBySlug = (slug) => featuredProjects.find((p) => p.slug === slug) || null
+export const architectureMeta = (p) => ({
+  title: `${p.short} architecture`,
+  description: `Interactive microarchitecture explorer for ${p.short}: every block of the datapath, and how the lanes pack.`,
+})
 
 // ---- Skills graph ----
 export const skillDomains = ['Hardware', 'Embedded', 'Robotics', 'Software / ML']
@@ -636,8 +554,8 @@ export const skillEdges = [
 ]
 
 // ---- Experience ----
-// category: 'employment' | 'organization'. Research entries come from `research`.
-// notes: short lines. groups: labeled note lists when one role has distinct parts.
+// category: 'professional' | 'leadership'. One short sentence per role.
+// positions: several roles at one org (shown grouped, LinkedIn style).
 export const experience = [
   {
     id: 'aggies-create-consultancy',
@@ -648,15 +566,7 @@ export const experience = [
     where: 'College Station, TX',
     current: true,
     category: 'professional',
-    summary: 'An autonomous survey boat, sensors to navigation.',
-    about:
-      'A student consulting team building a boat for Shallow Sports Boats that runs surveys on its own. An ESP32 reads the sensors and drives propulsion, a Raspberry Pi handles vision, and a ROS 2 stack plans the route.',
-    notes: [
-      'ESP32 firmware in C++: GPS, IMU, sonar, and propulsion telemetry',
-      'Quantized segmentation model on a Raspberry Pi, water and obstacles in real time',
-      'ROS 2 navigation that turns a mission into a survey run',
-    ],
-    tech: ['C++', 'ESP32', 'Raspberry Pi', 'ROS 2'],
+    summary: 'Building an autonomous survey vessel.',
   },
   {
     id: 'nietzsche-labs',
@@ -666,14 +576,7 @@ export const experience = [
     where: 'Remote',
     current: false,
     category: 'professional',
-    summary: 'Robot OS provisioning, desktop to cloud.',
-    about:
-      'A cross-platform desktop app that writes robot OS images onto SD cards, backed by an AWS serverless API. Writing raw disks is risky, so the target drive is re-verified before every write, and a first-boot script grows the partition to use the whole card.',
-    notes: [
-      '8 pre-write checks between the tool and a host disk',
-      '90–97% of stranded storage reclaimed on first boot, clean on all 10 card sizes tested',
-    ],
-    tech: ['Electron', 'AWS', 'Embedded Linux'],
+    summary: 'Built robot OS provisioning, from desktop app to cloud.',
   },
   {
     id: 'icode',
@@ -683,28 +586,24 @@ export const experience = [
     where: null,
     current: false,
     category: 'professional',
-    summary: 'K–12 programming.',
-    about: 'Coding classes for K–12 students in Python, Java, and Lua, plus mentoring a student robotics team.',
-    notes: [],
-    tech: [],
+    summary: 'Taught K–12 students to code.',
   },
   {
     id: 'rev-silicon',
-    role: 'Treasurer & Architecture Team Member',
     org: 'Rev Silicon',
-    when: 'Aug 2026 – Present',
     where: 'College Station, TX',
     current: true,
     category: 'leadership',
-    summary: 'Student silicon design, headed for a first SKY130 fabrication.',
-    about:
-      'A Texas A&M student organization designing chips, working toward its first fabrication on the open-source SKY130 process. Two hats: running the money behind fabrication and tools, and contributing to the architecture team, including ASIC concepts for high-frequency trading where every cycle of latency counts.',
-    groups: [
-      { label: 'Treasurer', notes: ['Budget and funding for fabrication', 'EDA tooling and hardware procurement'] },
+    highlight: true,
+    // several roles at one org, shown grouped like LinkedIn
+    positions: [
       {
-        label: 'Architecture',
-        notes: ['ASIC concepts for high-frequency trading', 'Low-latency dataflow, memory, and RTL tradeoffs'],
+        title: 'Architecture',
+        when: 'Aug 2026 – Present',
+        summary: 'Contributed to POLITE, an AI accelerator. Submitted for tapeout.',
+        note: 'More projects incoming.',
       },
+      { title: 'Treasurer', when: 'Aug 2026 – Present' },
     ],
   },
   {
@@ -715,7 +614,6 @@ export const experience = [
     where: 'College Station, TX',
     current: true,
     category: 'leadership',
-    summary: 'I build and maintain the organization’s website.',
-    notes: [],
+    summary: 'Running the Aggies Create website.',
   },
 ]

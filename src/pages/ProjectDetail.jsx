@@ -5,16 +5,8 @@ import ProjectMedia from '../components/projects/ProjectMedia.jsx'
 import StatusMark from '../components/projects/StatusMark.jsx'
 import { IconExternal, IconGitHub } from '../components/icons.jsx'
 
-const SECTIONS = [
-  ['problem', 'Why'],
-  ['architecture', 'How it works'],
-  ['contribution', 'My part'],
-  ['decisions', 'Decisions'],
-  ['verification', 'Testing'],
-  ['results', 'Results'],
-  ['status', 'Status'],
-]
-const TITLE = Object.fromEntries(SECTIONS)
+// Recruiter-first case study: the numbers and one picture up top, then a
+// few short lines. Real tool output, where a project has it, is folded away.
 
 function Section({ id, title, children }) {
   return (
@@ -27,12 +19,19 @@ function Section({ id, title, children }) {
   )
 }
 
+function lineClass(line) {
+  if (/\bFAIL\b|BREAKING/.test(line) && !/expect FAIL/.test(line)) return 'term__line term__bad'
+  if (/PASS|MET|PASSED/.test(line)) return 'term__line term__ok'
+  return 'term__line'
+}
+
 export default function ProjectDetail({ project: p, navigate }) {
   const cs = p.caseStudy
   const Diagram = p.diagram ? DIAGRAMS[p.diagram] : null
   const i = featuredProjects.indexOf(p)
   const prev = featuredProjects[i - 1]
   const next = featuredProjects[i + 1]
+  const archHref = `/projects/${p.slug}/architecture`
 
   const go = (to) => (e) => {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return
@@ -51,11 +50,20 @@ export default function ProjectDetail({ project: p, navigate }) {
           <StatusMark status={p.status} withLabel />
           <span className="case__meta-sep" aria-hidden="true" />
           <span>{p.when}</span>
-          <span className="case__meta-sep" aria-hidden="true" />
-          <span>{p.role}</span>
+          {p.role && (
+            <>
+              <span className="case__meta-sep" aria-hidden="true" />
+              <span>{p.role}</span>
+            </>
+          )}
         </p>
         <h1 className="case__title">{p.title}</h1>
         <p className="case__lead">{p.oneLine}</p>
+        <ul className="chips chips--head" aria-label="Built with">
+          {p.stack.map((t) => (
+            <li key={t}>{t}</li>
+          ))}
+        </ul>
         {(p.repo || p.demo) && (
           <p className="case__links">
             {p.repo && (
@@ -70,145 +78,101 @@ export default function ProjectDetail({ project: p, navigate }) {
             )}
           </p>
         )}
-        <dl className="facts facts--head">
-          {p.facts.map((f) => (
-            <div key={f.label}>
-              <dt>{f.label}</dt>
-              <dd>{f.value}</dd>
-            </div>
-          ))}
-        </dl>
       </header>
 
-      <div className="case__layout">
-        <nav className="case__toc" aria-label="On this page">
-          <p className="case__toc-title">Contents</p>
-          <ol>
-            {SECTIONS.map(([id, label]) => (
-              <li key={id}>
-                <a href={`#${id}`}>{label}</a>
-              </li>
-            ))}
-          </ol>
-          <p className="case__toc-stack">
-            <span className="case__toc-title">Built with</span>
-            {p.stack.join(' · ')}
-          </p>
-        </nav>
+      <dl className="stats">
+        {p.facts.map((f) => (
+          <div key={f.label}>
+            <dt>{f.label}</dt>
+            <dd>{f.value}</dd>
+          </div>
+        ))}
+      </dl>
 
-        <div className="case__content">
-          <Section id="problem" title={TITLE.problem}>
-            <p className="case__p">{cs.problem}</p>
+      {(Diagram || p.mediaGallery?.length > 0) && (
+        <div className="case__hero-figure">
+          {Diagram && (
+            <figure className="case__figure">
+              <Diagram />
+              {cs.diagramCaption && <figcaption>{cs.diagramCaption}</figcaption>}
+            </figure>
+          )}
+          {!Diagram && <ProjectMedia project={p} />}
+          {p.architecture && (
+            <a className="arch-cta" href={toHref(archHref)} onClick={go(archHref)}>
+              <span>
+                <span className="arch-cta__kicker">Interactive</span>
+                <span className="arch-cta__title">Full architecture explorer</span>
+                <span className="arch-cta__text">Every block of the datapath, plus a lane-packing demo.</span>
+              </span>
+              <span className="arch-cta__arrow" aria-hidden="true">
+                →
+              </span>
+            </a>
+          )}
+        </div>
+      )}
+
+      <div className="case__content">
+        <div className="case__pair">
+          <Section id="inspiration" title="Inspiration">
+            <p className="case__p case__p--big">{cs.inspiration}</p>
           </Section>
+          <Section id="how" title="How it works">
+            <p className="case__p">{cs.how}</p>
+          </Section>
+        </div>
 
-          <Section id="architecture" title={TITLE.architecture}>
-            {cs.architecture.map((t) => (
-              <p className="case__p" key={t}>
-                {t}
-              </p>
-            ))}
-            {Diagram && (
-              <figure className="case__figure">
-                <Diagram />
-                {cs.diagramCaption && <figcaption>{cs.diagramCaption}</figcaption>}
-              </figure>
-            )}
-            {p.mediaGallery?.length > 0 && (
-              <div className="case__figure">
-                <ProjectMedia project={p} />
+        {p.mediaGallery?.length > 0 && Diagram && (
+          <div className="case__figure">
+            <ProjectMedia project={p} />
+          </div>
+        )}
+
+        <Section id="decisions" title="Key decisions">
+          <dl className="decisions">
+            {cs.decisions.map((d) => (
+              <div className="decision" key={d.title}>
+                <dt>{d.title}</dt>
+                <dd>{d.body}</dd>
               </div>
-            )}
-          </Section>
+            ))}
+          </dl>
+        </Section>
 
-          <Section id="contribution" title={TITLE.contribution}>
-            {cs.contribution.length === 1 ? (
-              <p className="case__p">{cs.contribution[0]}</p>
-            ) : (
-              <ul className="case__list">
-                {cs.contribution.map((t) => (
-                  <li key={t}>{t}</li>
-                ))}
-              </ul>
-            )}
-          </Section>
-
-          <Section id="decisions" title={TITLE.decisions}>
-            <dl className="decisions">
-              {cs.decisions.map((d) => (
-                <div className="decision" key={d.title}>
-                  <dt>{d.title}</dt>
-                  <dd>{d.body}</dd>
-                </div>
-              ))}
-            </dl>
-          </Section>
-
-          <Section id="verification" title={TITLE.verification}>
-            {cs.verificationIntro && <p className="case__p">{cs.verificationIntro}</p>}
-            <ul className="case__list">
-              {cs.verification.map((t) => (
+        <Section id="status" title="Where it stands">
+          <p className="case__p">
+            <strong className="case__state">{STATUS_LABEL[p.status]}.</strong> {cs.now}
+            {p.awards?.length > 0 && <> {p.awards.join(' · ')}.</>}
+          </p>
+          {cs.next.length > 0 && (
+            <ol className="steps" aria-label="Next">
+              {cs.next.map((t) => (
                 <li key={t}>{t}</li>
               ))}
-            </ul>
-            {cs.output && (
+            </ol>
+          )}
+        </Section>
+
+        {cs.evidence?.output && (
+          <details className="evidence">
+            <summary>
+              <span>Real output</span>
+            </summary>
+            <div className="evidence__body">
               <figure className="case__figure">
-                <pre className="term" tabIndex={0} aria-label={`Output: ${cs.output.label}`}>
-                  {cs.output.lines.map((line, n) => (
-                    <span
-                      key={n}
-                      className={
-                        /\bFAIL\b|BREAKING/.test(line) && !/expect FAIL/.test(line)
-                          ? 'term__line term__bad'
-                          : /PASS|MET|PASSED/.test(line)
-                            ? 'term__line term__ok'
-                            : 'term__line'
-                      }
-                    >
+                <pre className="term" tabIndex={0} aria-label={`Output: ${cs.evidence.output.label}`}>
+                  {cs.evidence.output.lines.map((line, n) => (
+                    <span key={n} className={lineClass(line)}>
                       {line || ' '}
                     </span>
                   ))}
                 </pre>
-                <figcaption>{cs.output.label}</figcaption>
+                <figcaption>{cs.evidence.output.label}</figcaption>
               </figure>
-            )}
-          </Section>
-
-          <Section id="results" title={TITLE.results}>
-            <p className="case__p">{cs.results.text}</p>
-            {cs.results.table && (
-              <table className="spec">
-                <tbody>
-                  {cs.results.table.map(([k, v]) => (
-                    <tr key={k}>
-                      <th scope="row">{k}</th>
-                      <td>{v}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            )}
-            {p.awards?.length > 0 && (
-              <ul className="case__list">
-                {p.awards.map((a) => (
-                  <li key={a}>{a}</li>
-                ))}
-              </ul>
-            )}
-          </Section>
-
-          <Section id="status" title={TITLE.status}>
-            <p className="case__p">
-              <strong className="case__state">{STATUS_LABEL[p.status]}.</strong> {cs.now}
-            </p>
-            {cs.next.length > 0 && (
-              <ol className="case__list case__list--steps">
-                {cs.next.map((t) => (
-                  <li key={t}>{t}</li>
-                ))}
-              </ol>
-            )}
-          </Section>
-        </div>
+            </div>
+          </details>
+        )}
       </div>
 
       <nav className="case__pager" aria-label="More projects">
