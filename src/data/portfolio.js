@@ -44,7 +44,7 @@ export const routeMeta = {
   },
   '/projects': {
     title: 'Projects',
-    description: 'A multithreaded processor design, an RV32I core, verification tooling, and more.',
+    description: 'A multithreaded processor on an FPGA, an RV32I core, verification tooling, and more.',
   },
   '/skills': { title: 'Skills', description: 'Hardware, embedded, robotics, and software skills, mapped by domain.' },
 }
@@ -55,68 +55,43 @@ export const resumeDownloads = [
 ]
 
 // ---- Research ----
+// about: two or three plain sentences. metrics: three results.
 export const research = [
   {
     slug: 'live-lab',
     title: 'Urban Atmospheric Modeling',
-    org: 'LIVE Lab · Texas A&M',
+    org: 'LIVE Lab, Texas A&M',
     role: 'Undergraduate ML Researcher',
-    when: '2026 —',
     period: 'Jun 2026 – Present',
     current: true,
-    line: 'Downscaling atmospheric data for faster, more accurate predictions at neighborhood scale.',
     about:
-      'How can coarse atmospheric data be downscaled into a model that is both faster and more accurate for specific areas? I am currently focusing on urban environments, where buildings can create sharp local changes that regional forecasts do not resolve.',
-    how: [
-      'Built a pipeline that combines LiDAR scans with terrain and building geometry',
-      'Currently using Fourier neural operators to learn the local structure in urban atmospheric data',
-      'Used a residual correction model to recover atmospheric fields at four times the input resolution',
-      'Reduced inference time from about three minutes to under one second',
-    ],
+      'Wind changes from one street to the next, but forecasts tend to give one answer for the whole area. Training Fourier neural operators to turn regional wind forecasts into higher-resolution, street-level ones.',
     metrics: [
       { value: '50%', label: 'less near-ground error' },
       { value: '<1 s', label: 'per prediction, down from ~3 min' },
-      { value: '+59.9%', label: '4× super-resolution over interpolation' },
+      { value: '+59.9%', label: 'better 4× detail than interpolation' },
     ],
-    tech: ['Python', 'XGBoost', 'Fourier neural operators', 'LiDAR'],
-    link: null,
   },
   {
     slug: 'algoverse',
-    title: 'Moral ambiguity in LLMs',
+    title: 'Moral Ambiguity in LLMs',
     org: 'Algoverse AI Research',
     role: 'Student Researcher',
-    when: '2024',
     period: 'Jun – Oct 2024',
     current: false,
-    line: 'We calibrated open models to better reflect the spectrum of human ethics.',
     about:
-      'People often disagree on morally ambiguous questions, while language models tend to return one confident answer. We calibrated open models against human response data and measured how closely their answers reflected the full distribution of those responses.',
-    how: [
-      'Fine-tuned three open models with parameter-efficient training',
-      'Compared each model with human responses and GPT-4o',
-      'Published the results at the NeurIPS 2024 SoLaR workshop',
-    ],
+      'People disagree on moral questions, but language models tend to give one confident answer. We fine-tuned open models to better match the full range of human responses.',
     metrics: [
-      { value: '7B', label: 'open model, matched GPT-4o' },
       { value: '31%', label: 'less error vs. human responses' },
-      { value: 'NeurIPS', label: '2024 SoLaR workshop paper' },
+      { value: '7B', label: 'open model, matched GPT-4o' },
+      { value: '3', label: 'open models fine-tuned' },
     ],
-    tech: ['PyTorch', 'Parameter-efficient fine-tuning'],
-    link: 'https://arxiv.org/abs/2410.07826',
-    linkLabel: 'arXiv:2410.07826',
-  },
-]
-
-export const publications = [
-  {
-    authors: 'Pranav Senthilkumar, et al.',
-    title:
-      'Fine-Tuning Language Models for Ethical Ambiguity: A Comparative Study of Alignment with Human Responses',
-    venue: 'NeurIPS 2024 SoLaR Workshop',
-    year: '2024',
-    link: 'https://arxiv.org/abs/2410.07826',
-    linkLabel: 'arXiv:2410.07826',
+    paper: {
+      title:
+        'Fine-Tuning Language Models for Ethical Ambiguity: A Comparative Study of Alignment with Human Responses',
+      venue: 'NeurIPS 2024 SoLaR Workshop',
+      link: 'https://arxiv.org/abs/2410.07826',
+    },
   },
 ]
 
@@ -132,8 +107,9 @@ export const STATUS_LABEL = {
 
 export const projects = [
   // ------------------------------------------------------------ featured
-  // caseStudy: inspiration (1–2 sentences), how (1–2 sentences), decisions
-  // (one short line each), now, next. evidence is optional: only where real
+  // tagline: the project list, five words at most.
+  // oneLine: the problem, then what was built. caseStudy: question (one line),
+  // how (1–2 sentences), now, next. evidence is optional: only where real
   // output shows the thing working.
   {
     slug: 'nexus',
@@ -142,31 +118,33 @@ export const projects = [
     short: 'NEXUS',
     theme: 'hardware',
     when: 'Dec 2026 – Present',
-    status: 'design',
-    statusNote: 'V1 architecture defined',
+    status: 'in-progress',
+    statusNote: 'CPU and MAC unit running on the FPGA',
     role: null,
-    oneLine: 'An 8-thread RV32I processor that packs small operations together so they can share 32-bit ALUs.',
-    stack: ['RV32I', 'Artix-7 FPGA', 'Basys 3', 'Python'],
+    tagline: 'Eight threads, one multiply unit',
+    oneLine: 'Basic RISC-V processors have no multiply instruction, so AI math crawls. I built one with eight threads and its own multiply unit.',
+    stack: ['SystemVerilog', 'Vivado', 'Verilator', 'Python'],
     facts: [
+      { value: '17×', label: 'fewer cycles on dot products' },
       { value: '8', label: 'hardware threads' },
-      { value: '2 × 32-bit', label: 'lanes of 8-bit slices' },
-      { value: '8–32 bit', label: 'width, chosen per instruction' },
+      { value: '24%', label: 'of a small FPGA (Basys 3)' },
     ],
-    repo: null,
+    repo: 'https://github.com/Pranav-s79/Nexus',
     demo: null,
     diagram: 'nexus',
     architecture: true,
+    // Source: Nexus docs/INTEGRATION.md. 14,218 -> 837 cycles at 12.5 MHz, three
+    // identical board runs; 4,921 of 20,800 LUTs.
     caseStudy: {
-      inspiration:
-        'Exploring where CPU and GPU architecture meet: CPU-style threads, GPU-style packed math, and the pipeline that balances the two.',
-      how: 'Hardware checks how many bits each operand really needs, then packs several narrow operations into two 32-bit lanes built from 8-bit slices.',
-      decisions: [
-        { title: 'Split lanes, not fixed ALUs', body: 'One lane runs a 32-bit op or up to four 8-bit ones.' },
-        { title: 'Width from real values', body: 'No compiler hints, and nothing is silently truncated.' },
-        { title: 'Simple per-thread order', body: 'Easy to verify. Throughput comes from many threads.' },
+      question: 'Where could dynamic hardware beat fixed hardware?',
+      how: 'Eight threads share two instruction paths, so one can wait while the others work. The multiply unit handles four numbers at a time.',
+      now: 'Running on a real FPGA at 12.5 MHz.',
+      // Same CPU without and with the multiply unit (Nexus docs/INTEGRATION.md).
+      cost: [
+        { label: 'LUTs', before: 3545, after: 4921 },
+        { label: 'Flip-flops', before: 1514, after: 1900 },
       ],
-      now: 'Architecture defined. Nothing benchmarked yet.',
-      next: ['Build and verify V1', 'Synthesize for the Artix-7', 'Benchmark against a scalar core'],
+      next: ['Run a handwritten-digit classifier', 'Add a second path to memory'],
     },
   },
   {
@@ -178,26 +156,22 @@ export const projects = [
     when: 'Sep 2026 – Present',
     status: 'in-progress',
     statusNote: 'Single-cycle core verified · pipeline next',
-    role: 'Solo project',
-    oneLine: 'A 32-bit RISC-V core in SystemVerilog, going from a verified single-cycle design to a pipelined FPGA build.',
+    role: 'Two-person project',
+    tagline: 'A RISC-V CPU from scratch',
+    oneLine: 'A processor can look right and still get one instruction wrong. We built a RISC-V core and check every instruction against a reference model.',
     stack: ['SystemVerilog', 'Icarus Verilog', 'Vivado', 'Python'],
     facts: [
-      { value: '11 / 11', label: 'programs match the reference model' },
-      { value: '≈36,000', label: 'self-checking test checks' },
-      { value: '≈58 MHz', label: 'estimated Fmax, single-cycle' },
+      { value: '11 / 11', label: 'programs match the reference' },
+      { value: '≈36,000', label: 'automated checks' },
+      { value: '≈58 MHz', label: 'estimated top speed' },
     ],
-    repo: null,
+    repo: 'https://github.com/Pranav-s79/RV32I_CPU',
     demo: null,
     diagram: 'rv32i',
     caseStudy: {
-      inspiration: 'I wanted to understand a CPU from the ground up, so I am building one: correct first, then fast.',
-      how: 'Phase 1 runs each instruction in one clock and is checked against a Python reference model. The pipeline builds on that baseline.',
-      decisions: [
-        { title: 'Single-cycle first', body: 'A known-good baseline for every later phase.' },
-        { title: 'Branches skip the ALU', body: 'A separate adder shortens the branch path.' },
-        { title: 'Traps just halt', body: 'Enough for verification. Full CSRs can come later.' },
-      ],
-      now: 'Phase 1 passes in simulation. Not on the board yet.',
+      question: 'What does it take to build a processor you can trust?',
+      how: 'The first version runs one instruction per clock, and a Python model checks its work. The faster pipeline builds on that.',
+      now: 'The first version passes in simulation. It is not on a board yet.',
       next: ['5-stage pipeline', 'Hazard detection and forwarding', 'Board bring-up'],
     },
   },
@@ -209,28 +183,24 @@ export const projects = [
     theme: 'software',
     when: 'Nov 2026 – Present',
     status: 'in-progress',
-    statusNote: 'Phase 3 of 15',
+    statusNote: '6 of 15 phases done',
     role: 'Solo project',
-    oneLine: 'Checks timing, ordering, and data-loss contracts between hardware and software, using evidence from real runs.',
+    tagline: 'Finds bugs between layers',
+    oneLine: 'Hardware and software can each pass their own tests and still break each other. I built a tool that finds where it went wrong.',
     stack: ['Python', 'Icarus Verilog', 'PicoRV32'],
     facts: [
-      { value: '6', label: 'contract rule kinds' },
-      { value: '7', label: 'faults injected into real RTL' },
-      { value: '6.6 s → 0.21 s', label: '80k-event check, after a fix' },
+      { value: '36 / 36', label: 'test faults traced to the top 3 suspects' },
+      { value: '3', label: 'RISC-V cores tested, unmodified' },
+      { value: '7', label: 'kinds of contract rules' },
     ],
     repo: 'https://github.com/Pranav-s79/Cross-Layer-Systems-Test-Platform',
     demo: null,
     diagram: 'crosslayer',
     caseStudy: {
-      inspiration: 'Hardware and software can each pass their own tests and still break each other. I wanted to test the boundary itself.',
-      how: 'Adapters turn logs from real runs into events. A contract engine checks them against YAML rules and links every verdict to its evidence.',
-      decisions: [
-        { title: 'No evidence, no pass', body: 'A truncated log can never pass.' },
-        { title: 'The core knows no targets', body: 'New targets plug in as adapters.' },
-        { title: 'Real RTL', body: 'Tested on an unmodified PicoRV32 core.' },
-      ],
-      now: 'Phases 1–3 of 15 done.',
-      next: ['5G RAN and core logs', 'Hardware-in-the-loop', 'Fault localization'],
+      question: 'Can we test the gap between hardware and software, not just each side?',
+      how: 'It turns logs from real runs into events, checks them against simple rules, and shows the evidence behind every verdict.',
+      now: 'It works on RISC-V cores and on synthetic 5G logs.',
+      next: ['Live 5G virtual radio', 'Firmware and hardware-in-the-loop'],
       evidence: {
         output: {
           label: 'crosslayer suite experiments/reference/suite.yaml',
@@ -258,10 +228,11 @@ export const projects = [
     status: 'complete',
     statusNote: 'Public alpha on PyPI',
     role: 'Solo project',
-    oneLine: 'Compares two register maps in CI and flags changes that would break existing firmware.',
+    tagline: 'Stops firmware-breaking register changes',
+    oneLine: 'A chip register can move and the firmware still compiles, then writes to the wrong place. I built a check that stops the change before it merges.',
     stack: ['Python', 'CMSIS-SVD', 'GitHub Actions'],
     facts: [
-      { value: '22', label: 'classes of breaking change' },
+      { value: '22', label: 'change rules, 15 breaking' },
       { value: '330', label: 'automated tests' },
       { value: '15', label: 'MCU definitions, 5 vendors' },
     ],
@@ -270,14 +241,8 @@ export const projects = [
     demoLabel: 'PyPI',
     diagram: 'regdrift',
     caseStudy: {
-      inspiration:
-        'A register can move and the driver still compiles, but every write lands at the wrong address. I wanted CI to catch that before firmware does.',
+      question: 'Can a build catch a register change before the firmware breaks?',
       how: 'It matches every peripheral, register, and field across two revisions and fails the merge on breaking changes.',
-      decisions: [
-        { title: 'Careful with renames', body: 'Only exact structural matches count.' },
-        { title: 'Rules with IDs', body: 'Every verdict traces to one of 22 rules.' },
-        { title: 'Allow by path', body: 'Intentional breaks are approved one register at a time.' },
-      ],
       now: 'Public alpha on PyPI and as a GitHub Action.',
       next: [],
       evidence: {
@@ -306,7 +271,8 @@ export const projects = [
     status: 'complete',
     statusNote: 'Won Best Pitch',
     role: 'Five-person team',
-    oneLine: 'Turns hand-depth data from a stereo camera into a 5×5 grid of vibration, updated 30 times a second.',
+    tagline: 'Touch, through a camera',
+    oneLine: 'Video calls carry sight and sound, but not touch. We built a grid of motors that lets you feel the hand on camera.',
     stack: ['Python', 'OAK-D', 'MediaPipe', 'MicroPython'],
     facts: [
       { value: '30 Hz', label: 'feedback updates' },
@@ -324,13 +290,8 @@ export const projects = [
     demoLabel: 'Project site',
     diagram: null,
     caseStudy: {
-      inspiration: 'Video calls carry sight and sound but no touch. We wanted to feel the shape of a hand from across the room.',
-      how: 'A stereo camera tracks the hand, crops the depth around it into a 5×5 grid, and streams it to a wearable motor array.',
-      decisions: [
-        { title: 'MediaPipe over YOLO', body: 'Landmarks crop depth tighter than a bounding box.' },
-        { title: 'A 25-zone grid', body: 'Small enough to send every frame, one motor per zone.' },
-        { title: 'Filter first', body: 'A little latency in exchange for no jitter.' },
-      ],
+      question: 'Can you feel someone’s hand through a camera?',
+      how: 'A depth camera tracks the hand, shrinks its shape to a 5×5 grid, and sends that to 25 motors.',
       now: 'Built and demoed in spring 2026.',
       next: [],
     },
@@ -357,13 +318,8 @@ export const projects = [
     demo: null,
     diagram: 'datalogger',
     caseStudy: {
-      inspiration: 'A logger that collects sensor data for days with no computer attached, and keeps accurate time through a power loss.',
+      question: 'Can a logger run for days alone and keep time through a power loss?',
       how: 'An ATmega328P, a battery-backed DS1337 clock, and two 128 KB EEPROMs share one I²C bus.',
-      decisions: [
-        { title: 'EEPROM over SD', body: 'One shared I²C bus keeps the design simple.' },
-        { title: 'Battery-backed clock', body: 'Timestamps survive a power loss.' },
-        { title: 'ISP header', body: 'No USB bridge or bootloader needed.' },
-      ],
       now: 'Schematic complete. Layout not started.',
       next: ['Two-layer layout', 'Fab and bring-up'],
     },
@@ -391,13 +347,8 @@ export const projects = [
     demo: null,
     diagram: 'polite',
     caseStudy: {
-      inspiration: 'Inference is mostly matrix multiplication, and an open 130 nm shuttle has little room to spare. Spend the area on MACs.',
+      question: 'How much matrix math fits on a small 130 nm chip?',
       how: 'Weights stay in a 4×4 array of processing elements while activations stream through. Finished sums drain down and back to the host.',
-      decisions: [
-        { title: 'Weight-stationary', body: 'Cuts weight traffic over a narrow interface.' },
-        { title: 'Shift-register drain', body: 'Short local wires instead of a wide mux.' },
-        { title: '32-bit accumulators', body: 'Sums stay exact across a full tile.' },
-      ],
       now: 'Architecture and block interfaces defined.',
       next: ['RTL against the golden model', 'Synthesis and place-and-route'],
     },
@@ -410,7 +361,7 @@ export const projects = [
     theme: 'hardware',
     when: 'Jun 2026',
     status: 'complete',
-    oneLine: 'I built and verified the arithmetic and branch logic for an RV32I processor in Verilog.',
+    tagline: 'Verified RISC-V arithmetic',
     overview:
       'The design implements a 32-bit arithmetic logic unit and branch comparator for RV32I. Directed and randomized tests compare the Verilog output with a Python reference model.',
     result: { value: '10', label: 'operations supported' },
@@ -424,7 +375,7 @@ export const projects = [
     theme: 'hardware',
     when: 'Dec 2025',
     status: 'complete',
-    oneLine: 'I wrote a C++ simulator for basic logic gates, including propagation delays and signal waveforms.',
+    tagline: 'Logic gates with real delays',
     overview:
       'The simulator models six gate types with a separate delay for each gate. It plots the input and output signals over time so propagation behavior is visible.',
     result: { value: '6', label: 'gate types' },
@@ -438,7 +389,7 @@ export const projects = [
     theme: 'software',
     when: 'May 2026 – Present',
     status: 'in-progress',
-    oneLine: 'I am building a two-axis camera mount that uses IMU feedback to hold itself level.',
+    tagline: 'A self-leveling camera mount',
     overview:
       'The controller reads orientation from an IMU and drives two servos to stabilize the platform. I am adding camera-based object tracking next.',
     result: { value: '20%', label: 'less heading error' },
@@ -452,10 +403,10 @@ export const projects = [
     theme: 'software',
     when: 'May – Jun 2026',
     status: 'complete',
-    oneLine: 'ThermGuard predicts per-core temperature limits and uses them when scheduling work.',
+    tagline: 'Heat-aware chip scheduling',
     overview:
       'A machine-learning model predicts a safe temperature limit for each processor core, and the scheduler assigns work within those limits. A calibration step keeps the limits reliable.',
-    result: { value: '95%', label: 'safety limits held (target: 90%)' },
+    result: { value: '95%', label: 'of predictions held (target 90%)' },
     stack: ['Python', 'PyTorch'],
     repo: 'https://github.com/Pranav-s79/ThermGuard',
     demo: null,
@@ -466,7 +417,7 @@ export const projects = [
     theme: 'software',
     when: '2026 – Present',
     status: 'in-progress',
-    oneLine: 'Tadori indexes an unfamiliar codebase into an interactive graph of its files, functions, and tests.',
+    tagline: 'Codebases as interactive graphs',
     overview:
       'The index can be explored visually or queried by an AI coding agent. Re-indexing 250,000 lines takes 1.3 seconds.',
     result: { value: '1.3 s', label: 'to re-index 250K lines' },
@@ -480,7 +431,7 @@ export const projects = [
     theme: 'software',
     when: '2025',
     status: 'complete',
-    oneLine: 'I built a webcam app that counts push-ups and flags depth or alignment problems in real time.',
+    tagline: 'Push-up form from a webcam',
     overview:
       'The app tracks body position from a webcam and measures joint angles. It uses those measurements to count repetitions and report form problems as they happen.',
     result: null,
@@ -496,7 +447,7 @@ export const additionalProjects = visible.filter((p) => !p.featured)
 export const projectBySlug = (slug) => featuredProjects.find((p) => p.slug === slug) || null
 export const architectureMeta = (p) => ({
   title: `${p.short} architecture`,
-  description: `Interactive microarchitecture explorer for ${p.short}: every block of the datapath, and how the lanes pack.`,
+  description: `Interactive block diagram of ${p.short}: what each part does and what it costs.`,
 })
 
 // ---- Skills graph ----
@@ -554,7 +505,7 @@ export const skillEdges = [
 ]
 
 // ---- Experience ----
-// category: 'professional' | 'leadership'. One short sentence per role.
+// category: 'professional' | 'leadership'. One or two short sentences per role.
 // positions: several roles at one org (shown grouped, LinkedIn style).
 export const experience = [
   {
@@ -566,7 +517,7 @@ export const experience = [
     where: 'College Station, TX',
     current: true,
     category: 'professional',
-    summary: 'Building an autonomous survey vessel.',
+    summary: 'Shallow water is slow to survey by hand. We are building a boat that does it on its own.',
   },
   {
     id: 'nietzsche-labs',
@@ -576,7 +527,7 @@ export const experience = [
     where: 'Remote',
     current: false,
     category: 'professional',
-    summary: 'Built robot OS provisioning, from desktop app to cloud.',
+    summary: 'Wrote software that makes robot fleets accessible through one interface.',
   },
   {
     id: 'icode',
@@ -601,9 +552,8 @@ export const experience = [
         title: 'Architecture',
         when: 'Aug 2026 – Present',
         summary: 'Contributed to POLITE, an AI accelerator. Submitted for tapeout.',
-        note: 'More projects incoming.',
       },
-      { title: 'Treasurer', when: 'Aug 2026 – Present' },
+      { title: 'Treasurer', when: 'Aug 2026 – Present', summary: 'Managing the budget for a first chip.' },
     ],
   },
   {

@@ -10,6 +10,7 @@ import {
   profile,
   projectBySlug,
   projects,
+  research,
   resumeDownloads,
   routeMeta,
   sections,
@@ -39,6 +40,12 @@ test('featured set is the selected projects, in order, with POLITE and the data 
   assert.equal(projectBySlug('mcu-datalogger'), null)
 })
 
+test('every listed project has a tagline of five words or fewer', () => {
+  for (const p of [...featuredProjects, ...additionalProjects]) {
+    assert.ok(p.tagline && p.tagline.split(/\s+/).length <= 5, p.slug)
+  }
+})
+
 test('project slugs are unique and URL-safe', () => {
   const slugs = projects.map((p) => p.slug)
   assert.equal(new Set(slugs).size, slugs.length)
@@ -54,10 +61,11 @@ test('every featured project has a short case study', () => {
   for (const p of featuredProjects) {
     const cs = p.caseStudy
     assert.ok(cs, p.slug)
-    assert.ok(cs.inspiration && words(cs.inspiration) <= 35, `${p.slug} inspiration is 1-2 short sentences`)
+    assert.match(cs.question, /\?$/, `${p.slug} research question`)
+    assert.ok(words(cs.question) <= 16, `${p.slug} research question is one line`)
+    assert.ok(words(p.oneLine) <= 32, `${p.slug} summary is two short sentences`)
     assert.ok(cs.how && words(cs.how) <= 35, `${p.slug} how it works stays short`)
-    assert.ok(cs.decisions.length > 0 && cs.decisions.length <= 3, `${p.slug} decisions`)
-    for (const d of cs.decisions) assert.ok(words(d.body) <= 14, `${p.slug} decision "${d.title}" is one short line`)
+    assert.equal(cs.decisions, undefined, `${p.slug} has no key decisions section`)
     assert.ok(cs.now, `${p.slug} status now`)
     assert.ok(Array.isArray(cs.next), `${p.slug} next steps`)
     assert.ok(p.facts?.length >= 2, `${p.slug} needs at least two key facts`)
@@ -78,6 +86,13 @@ test('only featured projects resolve to a case-study route', () => {
   assert.equal(projectBySlug('nope'), null)
 })
 
+test('research entries stay short: a paragraph and three results', () => {
+  for (const r of research) {
+    assert.ok(r.about.split(/\s+/).length <= 45, `${r.slug} about`)
+    assert.equal(r.metrics.length, 3, `${r.slug} metrics`)
+  }
+})
+
 test('external links are https', () => {
   for (const p of projects) {
     for (const url of [p.repo, p.demo].filter(Boolean)) assert.match(url, /^https:\/\//, `${p.slug}: ${url}`)
@@ -91,12 +106,12 @@ test('every section route has metadata', () => {
   }
 })
 
-test('experience roles are worded as agreed, one short sentence each', () => {
+test('experience roles are worded as agreed, one or two short sentences each', () => {
   const byId = Object.fromEntries(experience.map((e) => [e.id, e]))
   assert.equal(byId['aggies-create-consultancy'].role, 'Consultancy Team Member')
   assert.equal(byId['aggies-create-consultancy'].org, 'Aggies Create')
   assert.equal(byId['aggies-create-consultancy'].client, 'Shallow Sports Boats')
-  assert.equal(byId['aggies-create-consultancy'].summary, 'Building an autonomous survey vessel.')
+  assert.match(byId['aggies-create-consultancy'].summary, /building a boat/)
   assert.doesNotMatch(JSON.stringify(byId['aggies-create-consultancy']), /intern/i)
   const rev = byId['rev-silicon']
   assert.deepEqual(
@@ -112,16 +127,16 @@ test('experience roles are worded as agreed, one short sentence each', () => {
   for (const e of experience) {
     for (const line of e.positions ? e.positions.map((p) => p.summary).filter(Boolean) : [e.summary]) {
       assert.ok(line, `${e.id} summary`)
-      assert.ok(line.split(/\s+/).length <= 12, `${e.id}: "${line}" is short`)
+      assert.ok(line.split(/\s+/).length <= 24, `${e.id}: "${line}" is short`)
     }
     for (const k of ['about', 'notes', 'groups']) assert.equal(e[k], undefined, `${e.id} has no ${k}`)
   }
 })
 
-test('NEXUS is featured, design-stage, and owns the only architecture explorer', async () => {
+test('NEXUS is featured, in progress, and owns the only architecture explorer', async () => {
   const nexus = projectBySlug('nexus')
   assert.ok(nexus)
-  assert.equal(nexus.status, 'design')
+  assert.equal(nexus.status, 'in-progress')
   assert.ok(nexus.diagram)
   assert.deepEqual(
     featuredProjects.filter((p) => p.architecture).map((p) => p.slug),
@@ -130,11 +145,11 @@ test('NEXUS is featured, design-stage, and owns the only architecture explorer',
   assert.equal(architectureMeta(nexus).title, 'NEXUS architecture')
   assert.equal(nexus.featured, 1)
   assert.equal(nexus.when, 'Dec 2026 – Present')
-  // a design snapshot must not claim measured results
-  assert.match(nexus.caseStudy.now, /nothing benchmarked/i)
-  assert.equal(nexus.caseStudy.evidence, undefined)
+  // the headline speedup is the ratio of the two measured cycle counts
+  const { CYCLES } = await import('../src/data/nexusTrace.js')
+  assert.equal(nexus.facts[0].value, `${Math.round(CYCLES.software / CYCLES.mac)}×`)
 
-  const { blocks, nodes, laneModes } = await import('../src/data/nexusArchitecture.js')
-  for (const [id] of nodes) assert.ok(blocks[id], `diagram node "${id}" has a block description`)
-  for (const m of laneModes) assert.equal(m.reduce((a, b) => a + b, 0), 32, `lane mode ${m.join('+')} fills 32 bits`)
+  const { blocks, nodes } = await import('../src/data/nexusArchitecture.js')
+  const drawn = new Set(nodes.map(([id]) => id))
+  assert.deepEqual([...drawn].sort(), Object.keys(blocks).sort(), 'every block is drawn and described')
 })

@@ -72,7 +72,6 @@ function Frame({ viewBox, title, desc, minWidth = 620, children }) {
       <div className="dg-shell">
         <header className="dg-head">
           <p className="dg-head__title">
-            <span>System diagram</span>
             {title}
           </p>
         </header>
@@ -264,7 +263,7 @@ export function CrossLayerDiagram() {
       <Box x={16} y={36} w={150} h={66} title="System under test" sub="RTL sim · firmware" />
       <Box x={16} y={160} w={150} h={52} title="Experiment" sub="seed · injected faults" />
       <Box x={224} y={36} w={110} h={66} title="Adapter" sub="per target" />
-      <Box x={402} y={36} w={152} h={66} title="Contract engine" sub="6 rule kinds" variant="accent" />
+      <Box x={402} y={36} w={152} h={66} title="Contract engine" sub="7 rule kinds" variant="accent" />
       <Box x={402} y={160} w={152} h={52} title="Contracts" sub="YAML, per boundary" />
       <Box x={594} y={28} w={132} h={82} title="Run bundle" sub="verdicts + evidence" sub2="replay · fingerprint" />
 
@@ -419,6 +418,19 @@ export function PeArrayGlyph() {
   )
 }
 
+// Eight threads sharing one multiply unit.
+export function ThreadsGlyph() {
+  return (
+    <svg className="glyph" viewBox="0 0 280 140" aria-hidden="true" focusable="false">
+      {Array.from({ length: 8 }, (_, t) => (
+        <path key={t} className="glyph-wire glyph-wire--accent" d={`M6 ${10 + t * 17} H70 C130 ${10 + t * 17} 130 ${54 + t * 4.5} 188 ${54 + t * 4.5}`} />
+      ))}
+      <rect className="glyph-cell glyph-cell--accent" x="188" y="38" width="64" height="64" rx="4" />
+      <path className="glyph-wire glyph-wire--accent" d="M252 70 H276" />
+    </svg>
+  )
+}
+
 export function DatapathGlyph() {
   const stages = ['PC', 'IMEM', 'DEC', 'RF', 'ALU', 'MEM', 'WB']
   return (
@@ -442,125 +454,40 @@ export function DatapathGlyph() {
 }
 
 // ---------------------------------------------------------------- NEXUS
-// High-level view only. The full datapath lives on /projects/nexus/architecture.
-const NX_PARTS = [
-  [16, 8, 8],
-  [24, 8],
-]
-
-function LaneRow({ x, y, parts, cell = 24, gap = 4, h = 20 }) {
-  let cx = x
-  return parts.map((bits, i) => {
-    const n = bits / 8
-    const w = n * cell + (n - 1) * gap
-    const el = (
-      <g key={i}>
-        <rect className={n > 1 ? 'dg-pe dg-pe--focus' : 'dg-box'} x={cx} y={y} width={w} height={h} rx="2" />
-        <text className="dg-label" x={cx + w / 2} y={y + h / 2 + 3.5} textAnchor="middle">
-          {bits}b
-        </text>
-      </g>
-    )
-    cx += w + gap
-    return el
-  })
-}
-
+// The short version. The full block diagram is on /projects/nexus/architecture.
 export function NexusDiagram() {
-  const xs = [16, 162, 308, 454, 600]
-  const y = 56
-  const w = 124
-  const h = 118
-  const cy = y + h / 2
-  const steps = ['01 Fetch', '02 Prepare', '03 Issue', '04 Execute', '05 Complete']
   return (
     <Frame
-      viewBox="0 0 740 240"
-      title="NEXUS V1 at a glance"
-      desc="Five stages from left to right. The frontend fetches and decodes for eight hardware threads. Operand preparation reads each thread's private registers and detects how many bits each operand needs, from 8 to 32. The scheduler packs ready operations into lanes. Execution uses two 32-bit lanes, each made of four 8-bit slices that can join into wider operations. Completion rebuilds exact 32-bit results and returns them to the thread that issued them."
+      viewBox="0 0 950 290"
+      title="How NEXUS fits together"
+      desc="Program memory feeds fetch and decode, which serves eight threads and starts two instructions per cycle. Each thread has its own registers. Work goes either to two adders and a shifter, or to a single load and store path. That path connects to data memory and to the MAC unit, which does four multiplies per step. Results are written back to the registers of the thread that asked."
+      minWidth={760}
     >
-      {steps.map((s, i) => (
-        <text key={s} className="dg-label" x={xs[i]} y={y - 12}>
-          {s.toUpperCase()}
-        </text>
+      <Box x={20} y={50} w={130} h={72} title="Program" sub="4 KiB" />
+      <Box x={190} y={50} w={150} h={72} title="Fetch + decode" sub="2 per cycle" />
+      {Array.from({ length: 8 }, (_, t) => (
+        <circle key={t} className={t === 2 || t === 5 ? 'dg-thread is-on' : 'dg-thread'} cx={204 + t * 17.4} cy={142} r="6" />
       ))}
-      <Box x={xs[0]} y={y} w={w} h={h} title="Frontend" sub="8 threads" sub2="2 fetch / decode" />
-      <Box x={xs[1]} y={y} w={w} h={h} title="Operand prep" sub="own registers" sub2="width 8–32 bit" />
-      <Box x={xs[2]} y={y} w={w} h={h} title="Scheduler" sub="packs ready ops" sub2="into lanes" />
-      <rect className="dg-box dg-box--accent" x={xs[3]} y={y} width={w} height={h} rx="3" />
-      <text className="dg-title" x={xs[3] + w / 2} y={y + 22} textAnchor="middle">
-        2 lanes × 32 bit
-      </text>
-      <LaneRow x={xs[3] + 8} y={y + 36} parts={NX_PARTS[0]} />
-      <LaneRow x={xs[3] + 8} y={y + 64} parts={NX_PARTS[1]} />
-      <text className="dg-sub" x={xs[3] + w / 2} y={y + 104} textAnchor="middle">
-        8-bit slices
-      </text>
-      <Box x={xs[4]} y={y} w={w} h={h} title="Writeback" sub="exact 32-bit" sub2="per thread" />
-
-      {xs.slice(0, -1).map((x) => (
-        <Wire key={x} d={`M${x + w} ${cy} H${x + w + 20}`} />
-      ))}
-      <Wire accent d={`M${xs[4] + w / 2} ${y + h} V${y + h + 30} H${xs[0] + w / 2} V${y + h + 2}`} />
-      <Label x={370} y={y + h + 46}>
-        results update each thread’s registers and PC
+      <Label x={265} y={168}>
+        8 threads take turns
       </Label>
+      <Box x={380} y={50} w={150} h={72} title="Registers" sub="a set per thread" />
+      <Box x={580} y={50} w={160} h={72} title="2 adders + shifter" sub="32-bit" />
+      <Box x={790} y={50} w={140} h={72} title="Write back" sub="to its thread" />
+      <Box x={380} y={198} w={150} h={72} title="Data memory" sub="16 KiB, shared" />
+      <Box x={580} y={198} w={160} h={72} title="Load / store" sub="one path" />
+      <Box x={790} y={198} w={140} h={72} title="MAC unit" sub="4 multiplies/step" variant="accent" />
+
+      <Wire d="M150 86 H188" />
+      <Wire d="M340 86 H378" />
+      <Wire d="M530 86 H578" />
+      <Wire d="M740 86 H788" />
+      <Wire d="M455 122 V160 H630 V196" />
+      <Wire d="M690 198 V160 H860 V124" />
+      <Wire d="M532 234 H578" start />
+      <Wire accent d="M742 234 H788" start />
+      <Wire d="M860 50 V22 H455 V48" />
     </Frame>
-  )
-}
-
-export function NexusGlyph() {
-  return (
-    <svg className="glyph glyph--wide" viewBox="0 0 300 140" aria-hidden="true" focusable="false">
-      {Array.from({ length: 8 }).map((_, i) => (
-        <rect key={i} className="glyph-cell" x={62 + i * 23} y={8} width="15" height="15" rx="2" />
-      ))}
-      <path className="glyph-wire" d="M150 28 V44" />
-      {[
-        [52, NX_PARTS[0]],
-        [84, NX_PARTS[1]],
-      ].map(([py, parts]) => {
-        let x = 62
-        return parts.map((bits) => {
-          const wpx = (bits / 8) * 44 - 4
-          const el = (
-            <g key={`${py}-${x}`}>
-              <rect className={bits > 8 ? 'glyph-cell glyph-cell--accent' : 'glyph-cell'} x={x} y={py} width={wpx} height="24" rx="2" />
-              <text className="glyph-text" x={x + wpx / 2} y={py + 15} textAnchor="middle">
-                {bits}b
-              </text>
-            </g>
-          )
-          x += wpx + 4
-          return el
-        })
-      })}
-      <text className="glyph-text" x={150} y={132} textAnchor="middle">
-        8 threads · 2 lanes · 8–32 bit
-      </text>
-    </svg>
-  )
-}
-
-export function HapticGlyph() {
-  const cells = []
-  for (let r = 0; r < 5; r++) for (let c = 0; c < 5; c++) cells.push([r, c])
-  return (
-    <svg className="glyph" viewBox="0 0 200 150" aria-hidden="true" focusable="false">
-      {cells.map(([r, c]) => {
-        const d = Math.hypot(r - 1.6, c - 2.3)
-        const level = Math.max(0, 1 - d / 3.2)
-        return (
-          <g key={`${r}${c}`}>
-            <circle className="glyph-dot" cx={52 + c * 24} cy={14 + r * 24} r="9" />
-            <circle className="glyph-tick" cx={52 + c * 24} cy={14 + r * 24} r={2 + level * 6} fillOpacity={0.25 + level * 0.75} />
-          </g>
-        )
-      })}
-      <text className="glyph-text" x={100} y={144} textAnchor="middle">
-        5 × 5 vibration grid · 30 Hz
-      </text>
-    </svg>
   )
 }
 

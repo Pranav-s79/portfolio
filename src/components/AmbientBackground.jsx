@@ -25,7 +25,7 @@ const TINTS = {
 }
 const LINE_RGB = { light: '120,150,190', dark: '150,170,200' }
 
-export default function AmbientBackground() {
+function Motes() {
   const canvasRef = useRef(null)
   const theme = useTheme()
   const themeRef = useRef(theme)
@@ -157,11 +157,16 @@ export default function AmbientBackground() {
     }
   }, [])
 
+  return <canvas ref={canvasRef} className="ambient__motes" />
+}
+
+// The motes only run on the home page; behind text they read as specks.
+export default function AmbientBackground({ motes }) {
   return (
     <div className="ambient" aria-hidden="true">
       <div className="ambient__blob ambient__blob--a" />
       <div className="ambient__blob ambient__blob--b" />
-      <canvas ref={canvasRef} className="ambient__motes" />
+      {motes && <Motes />}
     </div>
   )
 }

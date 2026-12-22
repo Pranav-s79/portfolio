@@ -2,51 +2,33 @@ import { experience } from '../data/portfolio.js'
 
 // Leadership first: Rev Silicon is the entry to notice.
 const GROUPS = [
-  { id: 'leadership', label: 'Leadership', items: experience.filter((e) => e.category === 'leadership') },
-  { id: 'professional', label: 'Professional', items: experience.filter((e) => e.category === 'professional') },
+  { id: 'leadership', label: 'Leadership' },
+  { id: 'professional', label: 'Professional' },
 ]
 
-function Now({ show }) {
-  return show ? <span className="tl__now">Current</span> : null
-}
-
-// One role at one org.
-function Role({ item }) {
+// One entry per org. An org with several positions lists them side by side.
+function Entry({ item }) {
   return (
-    <article className="xp">
-      <div className="xp__head">
-        <h3 className="xp__title">{item.role}</h3>
-        <Now show={item.current} />
-      </div>
-      <p className="xp__org">
-        {item.org}
-        {item.client && <span className="tl__client"> · {item.client}</span>}
-      </p>
-      <p className="xp__meta">{[item.when, item.where].filter(Boolean).join(' · ')}</p>
-      {item.summary && <p className="xp__summary">{item.summary}</p>}
-    </article>
-  )
-}
-
-// Several roles at one org, grouped like a LinkedIn entry.
-function Org({ item }) {
-  return (
-    <article className={item.highlight ? 'xp xp--highlight' : 'xp'}>
-      <div className="xp__head">
-        <h3 className="xp__title">{item.org}</h3>
-        <Now show={item.current} />
-      </div>
-      {item.where && <p className="xp__meta">{item.where}</p>}
-      <ol className="xp__positions">
-        {item.positions.map((pos) => (
-          <li key={pos.title}>
-            <p className="xp__pos-title">{pos.title}</p>
-            <p className="xp__meta">{pos.when}</p>
-            {pos.summary && <p className="xp__summary">{pos.summary}</p>}
-            {pos.note && <p className="xp__note">{pos.note}</p>}
-          </li>
-        ))}
-      </ol>
+    <article className="job">
+      <header>
+        <h3>{item.role || item.org}</h3>
+        <p className="meta">
+          {item.current && <span className="now-dot" aria-hidden="true" />}
+          {item.when || item.positions[0].when}
+        </p>
+      </header>
+      {item.role && <p className="job__org">{[item.org, item.client].filter(Boolean).join(' · ')}</p>}
+      {item.summary && <p className="job__text">{item.summary}</p>}
+      {item.positions && (
+        <ul className="job__positions">
+          {item.positions.map((pos) => (
+            <li key={pos.title}>
+              <p className="job__org">{pos.title}</p>
+              <p className="job__text">{pos.summary}</p>
+            </li>
+          ))}
+        </ul>
+      )}
     </article>
   )
 }
@@ -58,21 +40,18 @@ export default function Experience() {
         <h1 className="page__title">Experience</h1>
       </header>
 
-      <div className="xp-cols">
-        {GROUPS.map((group) => (
-          <section className="xp-col" key={group.id} aria-labelledby={`exp-${group.id}`}>
-            <div className="tl-group__head">
-              <h2 id={`exp-${group.id}`}>{group.label}</h2>
-              <span>{String(group.items.length).padStart(2, '0')}</span>
-            </div>
-            <div className="xp-list">
-              {group.items.map((item) =>
-                item.positions ? <Org key={item.id} item={item} /> : <Role key={item.id} item={item} />,
-              )}
-            </div>
-          </section>
-        ))}
-      </div>
+      {GROUPS.map((group) => (
+        <section className="jobs" key={group.id} aria-labelledby={`exp-${group.id}`}>
+          <h2 id={`exp-${group.id}`}>{group.label}</h2>
+          <div>
+            {experience
+              .filter((e) => e.category === group.id)
+              .map((item) => (
+                <Entry key={item.id} item={item} />
+              ))}
+          </div>
+        </section>
+      ))}
     </div>
   )
 }

@@ -1,6 +1,6 @@
 import { Suspense, lazy, useRef, useState } from 'react'
 import RobotFallback from '../components/robot/RobotFallback.jsx'
-import { IconFile, IconGitHub, IconLinkedIn } from '../components/icons.jsx'
+import { IconGitHub, IconLinkedIn } from '../components/icons.jsx'
 import { profile, resumeDownloads, shelfItems } from '../data/portfolio.js'
 import { toHref } from '../routing.js'
 
@@ -67,38 +67,35 @@ export default function Home({ navigate }) {
   return (
     <section className={exiting ? 'home home--exiting' : 'home'} aria-labelledby="home-name">
       <div className="home__intro rise">
-        <p className="home__eyebrow">[ {profile.focus} ]</p>
         <h1 className="home__name" id="home-name">
           Pranav
           <br />
           Senthilkumar
         </h1>
+        <p className="home__focus">{profile.focus}</p>
         <p className="home__meta">{profile.degree}</p>
-        <p className="home__email">pranav.senthilkumar79[at]gmail.com</p>
-        <div className="home__socials">
+        <p className="home__meta">pranav.senthilkumar79[at]gmail.com</p>
+        <div className="home__links">
           <a className="social-link" href={profile.github} target="_blank" rel="noopener noreferrer" aria-label="GitHub" title="GitHub">
             <IconGitHub size={18} />
           </a>
           <a className="social-link" href={profile.linkedin} target="_blank" rel="noopener noreferrer" aria-label="LinkedIn" title="LinkedIn">
             <IconLinkedIn size={18} />
           </a>
-        </div>
-        <div className="home__resumes">
-          <p className="home__resumes-label">Resumes</p>
-          <div className="home__resume-links">
+          <p className="home__resumes">
+            <span>Resume</span>
             {resumeDownloads.map((resume) => (
-              <a key={resume.label} className="home-resume" href={resumeHref(resume.href)} target="_blank" rel="noopener noreferrer">
-                <span className="home-resume__icon" aria-hidden="true">
-                  <IconFile size={15} />
-                </span>
-                <span className="home-resume__copy">
-                  <strong>{resume.label.replace(' resume', '')}</strong>
-                  <small>PDF document</small>
-                </span>
-                <span className="home-resume__arrow" aria-hidden="true">↗</span>
+              <a
+                key={resume.label}
+                href={resumeHref(resume.href)}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`${resume.label} (PDF)`}
+              >
+                {resume.label.replace(' resume', '')}
               </a>
             ))}
-          </div>
+          </p>
         </div>
       </div>
 
@@ -129,16 +126,13 @@ export default function Home({ navigate }) {
               onBlur={unaim}
               onClick={go(item.path, i)}
             >
-              <span className="rail-item__index" aria-hidden="true">
-                0{i + 1}
-              </span>
               <span className="rail-item__label">{item.label}</span>
             </button>
           )
         })}
       </nav>
 
-      <p className="model-credit">Robot model: Low Poly Humanoid Robot by Denys Almaral</p>
+      <p className="model-credit">Robot by Denys Almaral</p>
     </section>
   )
 }

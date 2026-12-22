@@ -102,13 +102,9 @@ export default function App() {
     const initial = lastPath.current === null
     const changed = !initial && lastPath.current !== path
     lastPath.current = path
-    if (initial) {
-      // deep link with a hash: scroll once the section exists
-      if (window.location.hash) {
-        const target = document.getElementById(decodeURIComponent(window.location.hash.slice(1)))
-        target?.scrollIntoView()
-      }
-      return
+    // a link with a hash: scroll once the section exists
+    if ((initial || changed) && window.location.hash) {
+      document.getElementById(decodeURIComponent(window.location.hash.slice(1)))?.scrollIntoView()
     }
     if (!changed) return
     const heading = document.querySelector('.route h1')
@@ -123,7 +119,7 @@ export default function App() {
       <a className="skip-link" href="#main">
         Skip to content
       </a>
-      <AmbientBackground />
+      <AmbientBackground motes={path === '/'} />
       <SiteNav path={path} navigate={navigate} />
 
       {/* key forces a remount per route so the entrance fade replays */}

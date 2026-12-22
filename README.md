@@ -9,7 +9,7 @@ light and dark themes, and case-study pages for the featured projects.
 - **Content:** [`src/data/portfolio.js`](src/data/portfolio.js) holds every
   page's copy: profile, experience, research, projects, and per-route metadata.
   Featured projects (`featured: 1–6`) get a case-study page at
-  `/projects/<slug>`; the rest appear under "Additional projects".
+  `/projects/<slug>`; the rest appear under "More projects".
   Numbers there come from each project's own repo; keep targets labeled as targets.
 - **Diagrams:** [`src/components/diagrams/Diagrams.jsx`](src/components/diagrams/Diagrams.jsx),
   inline SVG drawn from each project's docs or schematic, styled by theme tokens.

@@ -1,6 +1,7 @@
-import { STATUS_LABEL, featuredProjects } from '../data/portfolio.js'
+import { featuredProjects } from '../data/portfolio.js'
 import { toHref } from '../routing.js'
 import { DIAGRAMS } from '../components/diagrams/Diagrams.jsx'
+import NexusTrace from '../components/projects/NexusTrace.jsx'
 import ProjectMedia from '../components/projects/ProjectMedia.jsx'
 import StatusMark from '../components/projects/StatusMark.jsx'
 import { IconExternal, IconGitHub } from '../components/icons.jsx'
@@ -59,11 +60,6 @@ export default function ProjectDetail({ project: p, navigate }) {
         </p>
         <h1 className="case__title">{p.title}</h1>
         <p className="case__lead">{p.oneLine}</p>
-        <ul className="chips chips--head" aria-label="Built with">
-          {p.stack.map((t) => (
-            <li key={t}>{t}</li>
-          ))}
-        </ul>
         {(p.repo || p.demo) && (
           <p className="case__links">
             {p.repo && (
@@ -89,6 +85,17 @@ export default function ProjectDetail({ project: p, navigate }) {
         ))}
       </dl>
 
+      <div className="case__ask">
+        <Section id="question" title="Research question">
+          <p className="case__question">{cs.question}</p>
+        </Section>
+        <Section id="how" title="How it works">
+          <p className="case__p">{cs.how}</p>
+        </Section>
+      </div>
+
+      {p.slug === 'nexus' && <NexusTrace />}
+
       {(Diagram || p.mediaGallery?.length > 0) && (
         <div className="case__hero-figure">
           {Diagram && (
@@ -99,60 +106,53 @@ export default function ProjectDetail({ project: p, navigate }) {
           )}
           {!Diagram && <ProjectMedia project={p} />}
           {p.architecture && (
-            <a className="arch-cta" href={toHref(archHref)} onClick={go(archHref)}>
-              <span>
-                <span className="arch-cta__kicker">Interactive</span>
-                <span className="arch-cta__title">Full architecture explorer</span>
-                <span className="arch-cta__text">Every block of the datapath, plus a lane-packing demo.</span>
-              </span>
-              <span className="arch-cta__arrow" aria-hidden="true">
-                →
-              </span>
+            <a className="textlink" href={toHref(archHref)} onClick={go(archHref)}>
+              See the full architecture →
             </a>
           )}
         </div>
       )}
 
       <div className="case__content">
-        <div className="case__pair">
-          <Section id="inspiration" title="Inspiration">
-            <p className="case__p case__p--big">{cs.inspiration}</p>
-          </Section>
-          <Section id="how" title="How it works">
-            <p className="case__p">{cs.how}</p>
-          </Section>
-        </div>
-
         {p.mediaGallery?.length > 0 && Diagram && (
           <div className="case__figure">
             <ProjectMedia project={p} />
           </div>
         )}
 
-        <Section id="decisions" title="Key decisions">
-          <dl className="decisions">
-            {cs.decisions.map((d) => (
-              <div className="decision" key={d.title}>
-                <dt>{d.title}</dt>
-                <dd>{d.body}</dd>
-              </div>
-            ))}
-          </dl>
-        </Section>
-
-        <Section id="status" title="Where it stands">
-          <p className="case__p">
-            <strong className="case__state">{STATUS_LABEL[p.status]}.</strong> {cs.now}
-            {p.awards?.length > 0 && <> {p.awards.join(' · ')}.</>}
-          </p>
+        <div className="case__pair">
+          <Section id="status" title="Where it stands">
+            <p className="case__p">
+              {cs.now}
+              {p.awards?.length > 0 && <> Won {p.awards.join(' and ')}.</>}
+            </p>
+            {cs.cost && (
+              <table className="cost">
+                <caption>Cost of adding the multiply unit</caption>
+                <tbody>
+                  {cs.cost.map((c) => (
+                    <tr key={c.label}>
+                      <th scope="row">{c.label}</th>
+                      <td>
+                        {c.before.toLocaleString('en-US')} → {c.after.toLocaleString('en-US')}
+                      </td>
+                      <td>+{Math.round((c.after / c.before - 1) * 100)}%</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </Section>
           {cs.next.length > 0 && (
-            <ol className="steps" aria-label="Next">
-              {cs.next.map((t) => (
-                <li key={t}>{t}</li>
-              ))}
-            </ol>
+            <Section id="next" title="Next">
+              <ul className="case__next">
+                {cs.next.map((t) => (
+                  <li key={t}>{t}</li>
+                ))}
+              </ul>
+            </Section>
           )}
-        </Section>
+        </div>
 
         {cs.evidence?.output && (
           <details className="evidence">
@@ -192,7 +192,7 @@ export default function ProjectDetail({ project: p, navigate }) {
         ) : (
           <a className="case__pager-next" href={toHref('/projects#additional')} onClick={go('/projects#additional')}>
             <span className="case__pager-dir">More →</span>
-            <span className="case__pager-title">Additional projects</span>
+            <span className="case__pager-title">More projects</span>
           </a>
         )}
       </nav>

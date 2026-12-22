@@ -1,88 +1,47 @@
-import { publications, research } from '../data/portfolio.js'
+import { AnswersVisual, DownscalingVisual } from '../components/diagrams/Visuals.jsx'
+import { research } from '../data/portfolio.js'
+
+const VISUALS = { 'live-lab': <DownscalingVisual />, algoverse: <AnswersVisual /> }
 
 export default function Research() {
-  const paper = publications[0]
   return (
     <div className="page page--wide">
       <header className="page-head">
         <h1 className="page__title">Research</h1>
       </header>
 
-      {research.map((r, i) => {
-        return (
-          <article className="research-entry" key={r.slug}>
-            <header className="research-entry__head">
-              <p className="research-entry__index">Study {String(i + 1).padStart(2, '0')}</p>
-              <div>
-                <h2 className="research-entry__title">{r.title}</h2>
-                <p className="research-entry__line">{r.line}</p>
-              </div>
-              <p className="research-entry__meta">
-                <span>{r.role}</span>
-                <span>{r.org}</span>
-                <span className="research-entry__period">
-                  {r.current && <span className="research-entry__live" aria-label="ongoing" />}
-                  {r.period}
-                </span>
+      {research.map((r) => (
+        <article className="study" key={r.slug}>
+          <div className="study__top">
+            <div className="panel study__visual">{VISUALS[r.slug]}</div>
+            <div>
+              <p className="meta">
+                {r.current && <span className="now-dot" aria-hidden="true" />}
+                {r.period}
               </p>
-            </header>
-
-            <div className="research-entry__body">
-              <section aria-labelledby={`${r.slug}-question`}>
-                <h3 className="research-entry__label" id={`${r.slug}-question`}>
-                  Research question
-                </h3>
-                <p className="research-entry__about">{r.about}</p>
-              </section>
-              <section aria-labelledby={`${r.slug}-work`}>
-                <h3 className="research-entry__label" id={`${r.slug}-work`}>
-                  What I worked on
-                </h3>
-                <ul className="research-entry__work">
-                {r.how.map((h, n) => (
-                  <li key={h}>
-                    <span aria-hidden="true">{String(n + 1).padStart(2, '0')}</span>
-                    {h}
-                  </li>
-                ))}
-                </ul>
-              </section>
-            </div>
-
-            <dl className="research-entry__evidence" aria-label="Results">
-              {r.metrics.map((m) => (
-                <div key={m.label}>
-                  <dd>{m.value}</dd>
-                  <dt>{m.label}</dt>
-                </div>
-              ))}
-            </dl>
-
-            <footer className="research-entry__foot">
-              <p>{r.tech.join(' · ')}</p>
-              {r.link && (
-                <a className="research-entry__link" href={r.link} target="_blank" rel="noopener noreferrer">
-                  {r.linkLabel} ↗
+              <h2 className="study__title">{r.title}</h2>
+              <p className="study__role">
+                {r.role}, {r.org}
+              </p>
+              <p className="study__about">{r.about}</p>
+              {r.paper && (
+                <a className="study__paper" href={r.paper.link} target="_blank" rel="noopener noreferrer">
+                  <span>{r.paper.title}</span>
+                  <small>{r.paper.venue} ↗</small>
                 </a>
               )}
-            </footer>
-          </article>
-        )
-      })}
-
-      {paper && (
-        <section className="research-publication" aria-labelledby="publication-title">
-          <h2 className="section-title" id="publication-title">
-            Publication
-          </h2>
-          <a className="research-publication__paper" href={paper.link} target="_blank" rel="noopener noreferrer">
-            <span className="research-publication__title">{paper.title}</span>
-            <span className="research-publication__meta">
-              {paper.authors} · {paper.venue} · {paper.year} ↗
-            </span>
-          </a>
-        </section>
-      )}
+            </div>
+          </div>
+          <dl className="stats" aria-label="Results">
+            {r.metrics.map((m) => (
+              <div key={m.label}>
+                <dt>{m.label}</dt>
+                <dd>{m.value}</dd>
+              </div>
+            ))}
+          </dl>
+        </article>
+      ))}
     </div>
   )
 }
