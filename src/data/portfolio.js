@@ -108,7 +108,7 @@ export const STATUS_LABEL = {
 export const projects = [
   // ------------------------------------------------------------ featured
   // tagline: the project list, five words at most.
-  // oneLine: the problem, then what was built. caseStudy: question (one line),
+  // oneLine: what it is, one line. caseStudy: question (one line),
   // how (1–2 sentences), now, next. evidence is optional: only where real
   // output shows the thing working.
   {
@@ -119,10 +119,10 @@ export const projects = [
     theme: 'hardware',
     when: 'Dec 2026 – Present',
     status: 'in-progress',
-    statusNote: 'CPU and MAC unit running on the FPGA',
+    statusNote: 'Reading handwritten digits on the FPGA',
     role: null,
     tagline: 'Eight threads, one multiply unit',
-    oneLine: 'Basic RISC-V processors have no multiply instruction, so AI math crawls. I built one with eight threads and its own multiply unit.',
+    oneLine: 'An eight-thread RISC-V processor that reads handwritten digits.',
     stack: ['SystemVerilog', 'Vivado', 'Verilator', 'Python'],
     facts: [
       { value: '17×', label: 'fewer cycles on dot products' },
@@ -138,13 +138,23 @@ export const projects = [
     caseStudy: {
       question: 'Where could dynamic hardware beat fixed hardware?',
       how: 'Eight threads share two instruction paths, so one can wait while the others work. The multiply unit handles four numbers at a time.',
-      now: 'Running on a real FPGA at 12.5 MHz.',
-      // Same CPU without and with the multiply unit (Nexus docs/INTEGRATION.md).
-      cost: [
-        { label: 'LUTs', before: 3545, after: 4921 },
-        { label: 'Flip-flops', before: 1514, after: 1900 },
+      // Board runs, Nexus history at 023ab62, docs/experiments/MAC_ABLATION.md: 32
+      // small multiplies 34 -> 10 cycles, 32 big ones 34 -> 34; 32 mixed ones at
+      // 200 million/s (62.5 MHz, four fixed) against 100 million/s (75 MHz, hybrid).
+      learned: [
+        ['Dynamic hardware only wins on small numbers.', 'It took 10 cycles instead of 34 on small ones, and saved nothing on big ones.'],
+        ['Throughput matters more than clock speed.', 'On the same work, one multiplier design at 62.5 MHz did twice as much per second as another at 75 MHz.'],
+        ['Fixing one bottleneck exposes the next.', 'Dot products got 17× faster, but a whole digit only 3.7×, because loading data now takes most of the time.'],
       ],
-      next: ['Run a handwritten-digit classifier', 'Add a second path to memory'],
+      // Board runs: 961 of 1,000 images; mean 8,455 cycles at 12.5 MHz, 31,425
+      // without the multiply unit; 4,921 of 20,800 LUTs.
+      metrics: [
+        { label: 'Digits read correctly', value: '96.1%' },
+        { label: 'Time per digit', value: '0.68 ms' },
+        { label: 'Fewer cycles per digit than the CPU alone', value: '3.7×' },
+        { label: 'LUTs', value: '4,921' },
+      ],
+      next: ['Give the multiply unit its own path to memory', 'Run at a faster clock'],
     },
   },
   {
@@ -158,7 +168,7 @@ export const projects = [
     statusNote: 'Single-cycle core verified · pipeline next',
     role: 'Two-person project',
     tagline: 'A RISC-V CPU from scratch',
-    oneLine: 'A processor can look right and still get one instruction wrong. We built a RISC-V core and check every instruction against a reference model.',
+    oneLine: 'A RISC-V processor built from scratch and checked against a reference model.',
     stack: ['SystemVerilog', 'Icarus Verilog', 'Vivado', 'Python'],
     facts: [
       { value: '11 / 11', label: 'programs match the reference' },
@@ -186,7 +196,7 @@ export const projects = [
     statusNote: '6 of 15 phases done',
     role: 'Solo project',
     tagline: 'Finds bugs between layers',
-    oneLine: 'Hardware and software can each pass their own tests and still break each other. I built a tool that finds where it went wrong.',
+    oneLine: 'A tool that finds bugs between hardware and software.',
     stack: ['Python', 'Icarus Verilog', 'PicoRV32'],
     facts: [
       { value: '36 / 36', label: 'test faults traced to the top 3 suspects' },
@@ -229,7 +239,7 @@ export const projects = [
     statusNote: 'Public alpha on PyPI',
     role: 'Solo project',
     tagline: 'Stops firmware-breaking register changes',
-    oneLine: 'A chip register can move and the firmware still compiles, then writes to the wrong place. I built a check that stops the change before it merges.',
+    oneLine: 'A merge check that stops chip register changes from breaking firmware.',
     stack: ['Python', 'CMSIS-SVD', 'GitHub Actions'],
     facts: [
       { value: '22', label: 'change rules, 15 breaking' },
@@ -272,7 +282,7 @@ export const projects = [
     statusNote: 'Won Best Pitch',
     role: 'Five-person team',
     tagline: 'Touch, through a camera',
-    oneLine: 'Video calls carry sight and sound, but not touch. We built a grid of motors that lets you feel the hand on camera.',
+    oneLine: 'A grid of motors that lets you feel a hand on camera.',
     stack: ['Python', 'OAK-D', 'MediaPipe', 'MicroPython'],
     facts: [
       { value: '30 Hz', label: 'feedback updates' },

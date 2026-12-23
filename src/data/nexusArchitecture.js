@@ -13,7 +13,7 @@ export const blocks = {
   operations: ['Operations + operands', 'Decoded work heads to the adders or to memory.', 'Two paths, matching the two decoders.'],
   threads: ['Thread state', 'Tracks each thread’s program counter and whether it is busy or has faulted.', 'One instruction in flight per thread keeps ordering simple.'],
   lsu: ['Load / store', 'Moves data between registers, data RAM, and the MAC unit.', 'One shared path. It is now the bottleneck.'],
-  mac: ['MAC unit', 'Does four multiply-accumulates per step. RV32I has no multiply instruction.', '17× fewer cycles on dot products for 1,376 more LUTs.'],
+  mac: ['MAC unit', 'Does four multiply-accumulates per step. RV32I has no multiply instruction.', '17× fewer cycles on dot products. 1,376 LUTs.'],
   dmem: ['Data RAM', 'Holds arrays and results, shared by every thread.', '16 KiB, one port.'],
   width: ['Width detector', 'Finds the smallest size that safely holds both operands.', '8, 16, 24, or 32 bits. Nothing is silently truncated.'],
   queue: ['Issue queue', 'Holds operations until an adder has room.', 'Two entries. Four entries needed 2.3× the LUTs.'],

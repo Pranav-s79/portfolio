@@ -63,10 +63,10 @@ test('every featured project has a short case study', () => {
     assert.ok(cs, p.slug)
     assert.match(cs.question, /\?$/, `${p.slug} research question`)
     assert.ok(words(cs.question) <= 16, `${p.slug} research question is one line`)
-    assert.ok(words(p.oneLine) <= 32, `${p.slug} summary is two short sentences`)
+    assert.match(p.oneLine, /^[^.]{1,80}\.$/, `${p.slug} summary is one line`)
     assert.ok(cs.how && words(cs.how) <= 35, `${p.slug} how it works stays short`)
     assert.equal(cs.decisions, undefined, `${p.slug} has no key decisions section`)
-    assert.ok(cs.now, `${p.slug} status now`)
+    assert.ok(cs.now || cs.metrics?.length, `${p.slug} current status`)
     assert.ok(Array.isArray(cs.next), `${p.slug} next steps`)
     assert.ok(p.facts?.length >= 2, `${p.slug} needs at least two key facts`)
     assert.ok(p.statusNote, `${p.slug} status note`)
@@ -145,9 +145,12 @@ test('NEXUS is featured, in progress, and owns the only architecture explorer', 
   assert.equal(architectureMeta(nexus).title, 'NEXUS architecture')
   assert.equal(nexus.featured, 1)
   assert.equal(nexus.when, 'Dec 2026 – Present')
-  // the headline speedup is the ratio of the two measured cycle counts
-  const { CYCLES } = await import('../src/data/nexusTrace.js')
-  assert.equal(nexus.facts[0].value, `${Math.round(CYCLES.software / CYCLES.mac)}×`)
+  // the speedups and the time are derived from the measured cycle counts
+  const { CYCLES, toMs } = await import('../src/data/nexusDigits.js')
+  assert.equal(nexus.facts[0].value, `${Math.round(CYCLES.dot.software / CYCLES.dot.mac)}×`)
+  const metrics = nexus.caseStudy.metrics.map((m) => m.value)
+  assert.ok(metrics.includes(`${toMs(CYCLES.digit.mac).toFixed(2)} ms`))
+  assert.ok(metrics.includes(`${(CYCLES.digit.software / CYCLES.digit.mac).toFixed(1)}×`))
 
   const { blocks, nodes } = await import('../src/data/nexusArchitecture.js')
   const drawn = new Set(nodes.map(([id]) => id))

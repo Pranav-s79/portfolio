@@ -874,115 +874,337 @@
   font-weight: 600;
 }
 
-/* ---- NEXUS trace ---- */
-.trace {
+/* ---- NEXUS demo: draw a digit, dynamic tiles, CPU + multiply unit ---- */
+.nd {
   margin: 72px 0;
 }
 
-.trace__key {
-  font-size: 16px;
+.nd h2 {
+  margin-top: 72px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line-strong);
+  font-size: 27px;
 }
 
-.trace__stage {
-  position: relative;
+.nd h2 + p {
+  margin-top: 6px;
+  color: var(--muted);
+}
+
+.nd h4 {
+  margin-bottom: 10px;
+  color: var(--muted);
+  font-family: var(--font-sans);
+  font-size: 14.5px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+.nd-grid {
   display: grid;
-  gap: 28px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 48px;
   margin-top: 24px;
 }
 
-.trace__strip p {
+.nd-square {
+  position: relative;
+  display: block;
+  width: 100%;
+  max-width: 340px;
+  aspect-ratio: 1;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.nd-pad canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: crosshair;
+  touch-action: none;
+}
+
+/* the canvas always holds black ink */
+:root[data-theme='dark'] .nd-pad canvas {
+  filter: invert(1);
+}
+
+.nd-pad span {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  pointer-events: none;
+}
+
+.nd-picture rect {
+  fill: var(--ink);
+}
+
+.nd-picture .nd-picture__at {
+  fill: var(--accent);
+  fill-opacity: 0.35;
+  stroke: var(--accent);
+  stroke-width: 0.14;
+}
+
+.nd-actions {
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 16px;
-  margin-bottom: 8px;
+  align-items: center;
+  gap: 10px;
+  max-width: 340px;
+  margin-top: 14px;
+}
+
+.nd-actions input {
+  flex: 1;
+  min-width: 0;
+  accent-color: var(--accent);
+}
+
+.nd-switch .btn {
+  flex: 1;
+  justify-content: center;
+}
+
+.nd-switch .btn[aria-pressed='true'] {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--bg);
+}
+
+.nd-bar {
+  display: block;
+  width: calc(var(--size) * 100%);
+  height: 10px;
+  border-radius: 0 4px 4px 0;
+  background: var(--line-strong);
+  transition: width var(--transition) var(--ease-out);
+}
+
+.nd-bar--on,
+.is-top .nd-bar {
+  background: var(--accent);
+}
+
+.nd-answer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 20px;
+  align-items: center;
+  max-width: 340px;
+}
+
+.nd-answer ol {
+  display: grid;
+  gap: 9px;
+  list-style: none;
+}
+
+.nd-answer li {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
+  align-items: center;
   color: var(--muted);
   font-size: 14.5px;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
 }
 
-.trace__strip p span:first-child {
+.nd-answer li.is-top {
   color: var(--ink);
-  font-weight: 500;
+  font-weight: 600;
 }
 
-.trace__strip strong {
+.nd-answer output {
+  min-width: 0.62em;
   color: var(--ink);
   font-family: var(--font-display);
-  font-size: 24px;
+  font-size: 120px;
+  font-weight: 600;
+  line-height: 1;
+  text-align: center;
+}
+
+/* four 4-bit tiles that close up into one 8-bit multiplier */
+.nd-tiles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr 1fr;
+  gap: 14px;
+  padding: 14px;
+  background: var(--surface-sunk);
+  transition: gap 260ms var(--ease-out);
+}
+
+.nd-tiles.is-joined {
+  gap: 0;
+}
+
+.nd-tiles span {
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--line-strong);
+  border-radius: 4px;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 21px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  transition: background-color 260ms ease, border-color 260ms ease;
+}
+
+.nd-tiles .is-busy {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 22%, var(--surface));
+}
+
+.nd-tiles.is-joined span {
+  border-color: color-mix(in srgb, var(--accent) 26%, var(--surface));
+  border-radius: 0;
+}
+
+.nd-tiles strong {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 34px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
-.trace__strip svg {
-  display: block;
-  width: 100%;
-  height: 128px;
-  border-block: 1px solid var(--line-strong);
+.nd-bars dl {
+  display: grid;
+  gap: 22px;
 }
 
-.trace__tick {
-  fill: none;
-  stroke: var(--muted);
-  stroke-width: 1px;
-  vector-effect: non-scaling-stroke;
-}
-
-.trace__tick--mul {
-  stroke: var(--accent);
-  stroke-width: 3px;
-}
-
-.trace__head {
-  position: absolute;
-  top: 40px;
-  bottom: 0;
-  width: 1px;
-  background: var(--ink);
-  pointer-events: none;
-}
-
-/* the slider is invisible and covers the strips, so the picture is the control */
-.trace__stage input {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  opacity: 0;
-  cursor: ew-resize;
-  touch-action: pan-y;
-}
-
-.trace__stage input::-webkit-slider-thumb {
-  width: 1px;
-}
-
-.trace__stage input::-moz-range-thumb {
-  width: 1px;
-  border: 0;
-}
-
-.trace__stage:has(input:focus-visible) {
-  outline: 2px solid var(--accent);
-  outline-offset: 8px;
-  border-radius: 2px;
-}
-
-.trace__foot {
-  display: flex;
+.nd-bars dl > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px 16px;
   align-items: baseline;
-  gap: 24px;
-  margin-top: 14px;
 }
 
-.trace__foot .meta {
-  flex: 1;
+.nd-bars dt {
+  font-size: 15.5px;
 }
 
-.trace__cycle {
+.nd-bars dd {
   color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+.nd-bars .nd-bar {
+  grid-column: 1 / -1;
+}
+
+.nd-together {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 48px;
+  align-items: center;
+  margin-top: 24px;
+}
+
+.nd-cards {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  list-style: none;
+}
+
+.nd-cards li {
+  display: flex;
+  flex-direction: column;
+  padding: 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
   font-size: 14.5px;
+  line-height: 1.45;
+}
+
+.nd-cards strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.nd-cards .is-unit {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 22%, var(--surface));
+}
+
+.nd-values {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(52px, 1fr));
+  gap: 4px;
+  margin-top: 12px;
+}
+
+.nd-values b {
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
-  white-space: nowrap;
+}
+
+.nd-values b:only-child {
+  font-size: 40px;
+  line-height: 1.2;
+}
+
+/* plays each time it scrolls into view: the handoff, then the two times race */
+@media (prefers-reduced-motion: no-preference) {
+  .nd-together:not(.is-on) :is(li, .nd-bar) {
+    opacity: 0;
+  }
+  .nd-together.is-on li {
+    animation: nd-in 420ms var(--ease-out) backwards;
+  }
+  .nd-together.is-on li:nth-child(2) {
+    animation-delay: 350ms;
+  }
+  .nd-together.is-on li:nth-child(3) {
+    animation-delay: 700ms;
+  }
+  .nd-together.is-on li:nth-child(4) {
+    animation-delay: 1050ms;
+  }
+  .nd-together.is-on .nd-bar {
+    animation: nd-race calc(var(--size) * 3400ms) linear 1400ms backwards;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nd-bar,
+  .nd-tiles,
+  .nd-tiles span {
+    transition: none;
+  }
+}
+
+@keyframes nd-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@keyframes nd-race {
+  from {
+    width: 0;
+  }
 }
 
 /* ---- status: one mark, used everywhere ---- */
@@ -1163,6 +1385,36 @@
   margin-top: 24px;
 }
 
+/* sections fade up over their first 220px of scroll; without support they just show */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .stats,
+    .case__ask > *,
+    .nd > :is(h2, p),
+    .nd-grid > *,
+    .nd-together,
+    .case__hero-figure,
+    .case__content > * {
+      animation: reveal linear both;
+      animation-timeline: view();
+      animation-range: cover 0px cover 220px;
+    }
+    .nd-grid > :nth-child(2) {
+      animation-range: cover 50px cover 270px;
+    }
+    .nd-grid > :nth-child(3) {
+      animation-range: cover 100px cover 320px;
+    }
+  }
+}
+
+@keyframes reveal {
+  from {
+    opacity: 0;
+    transform: translateY(36px);
+  }
+}
+
 /* big numbers row: the first thing a skimmer reads */
 .stats {
   display: grid;
@@ -1260,7 +1512,7 @@
   scroll-margin-top: calc(var(--nav-h) + 28px);
 }
 
-.case__section + .case__section,
+.case__section + :is(.case__section, .case__pair),
 .case__pair + .case__section {
   margin-top: 48px;
 }
@@ -1270,21 +1522,13 @@
   font-size: 19px;
 }
 
-.cost {
+.metrics {
   width: 100%;
-  margin-top: 20px;
+  margin-top: 16px;
   border-collapse: collapse;
-  font-variant-numeric: tabular-nums;
 }
 
-.cost caption {
-  padding-bottom: 8px;
-  color: var(--muted);
-  font-size: 13.5px;
-  text-align: left;
-}
-
-.cost :is(th, td) {
+.metrics :is(th, td) {
   padding: 12px 0;
   border-top: 1px solid var(--line-strong);
   font-size: 15.5px;
@@ -1292,12 +1536,33 @@
   text-align: left;
 }
 
-.cost td:last-child {
+.metrics td {
+  padding-left: 16px;
   color: var(--ink);
   font-family: var(--font-display);
   font-size: 22px;
   font-weight: 600;
   text-align: right;
+  white-space: nowrap;
+}
+
+.learned {
+  display: grid;
+  gap: 14px;
+  max-width: 76ch;
+  padding-left: 1.1em;
+  list-style: disc;
+  font-size: 16.5px;
+  line-height: 1.65;
+}
+
+.learned li::marker {
+  color: var(--accent);
+}
+
+.learned strong {
+  color: var(--ink);
+  font-weight: 600;
 }
 
 .case__next {
@@ -2471,19 +2736,16 @@
   .job__positions {
     grid-template-columns: minmax(0, 1fr);
   }
-  .trace {
-    margin: 48px 0;
+  .nd h2 {
+    margin-top: 56px;
   }
-  .trace__strip svg {
-    height: 104px;
+  .nd-grid,
+  .nd-together {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
   }
-  .trace__foot {
-    flex-wrap: wrap;
-    justify-content: space-between;
-    gap: 8px 20px;
-  }
-  .trace__foot .meta {
-    flex: 1 0 100%;
+  .nd-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .tiles {
     grid-template-columns: minmax(0, 1fr);

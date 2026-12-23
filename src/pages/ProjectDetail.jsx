@@ -1,7 +1,7 @@
 import { featuredProjects } from '../data/portfolio.js'
 import { toHref } from '../routing.js'
 import { DIAGRAMS } from '../components/diagrams/Diagrams.jsx'
-import NexusTrace from '../components/projects/NexusTrace.jsx'
+import NexusDemo from '../components/projects/NexusDemo.jsx'
 import ProjectMedia from '../components/projects/ProjectMedia.jsx'
 import StatusMark from '../components/projects/StatusMark.jsx'
 import { IconExternal, IconGitHub } from '../components/icons.jsx'
@@ -94,7 +94,7 @@ export default function ProjectDetail({ project: p, navigate }) {
         </Section>
       </div>
 
-      {p.slug === 'nexus' && <NexusTrace />}
+      {p.slug === 'nexus' && <NexusDemo />}
 
       {(Diagram || p.mediaGallery?.length > 0) && (
         <div className="case__hero-figure">
@@ -120,23 +120,33 @@ export default function ProjectDetail({ project: p, navigate }) {
           </div>
         )}
 
+        {cs.learned && (
+          <Section id="learned" title="What I learned">
+            <ul className="learned">
+              {cs.learned.map(([lead, detail]) => (
+                <li key={lead}>
+                  <strong>{lead}</strong> {detail}
+                </li>
+              ))}
+            </ul>
+          </Section>
+        )}
+
         <div className="case__pair">
-          <Section id="status" title="Where it stands">
-            <p className="case__p">
-              {cs.now}
-              {p.awards?.length > 0 && <> Won {p.awards.join(' and ')}.</>}
-            </p>
-            {cs.cost && (
-              <table className="cost">
-                <caption>Cost of adding the multiply unit</caption>
+          <Section id="status" title="Current">
+            {cs.now && (
+              <p className="case__p">
+                {cs.now}
+                {p.awards?.length > 0 && <> Won {p.awards.join(' and ')}.</>}
+              </p>
+            )}
+            {cs.metrics && (
+              <table className="metrics">
                 <tbody>
-                  {cs.cost.map((c) => (
-                    <tr key={c.label}>
-                      <th scope="row">{c.label}</th>
-                      <td>
-                        {c.before.toLocaleString('en-US')} → {c.after.toLocaleString('en-US')}
-                      </td>
-                      <td>+{Math.round((c.after / c.before - 1) * 100)}%</td>
+                  {cs.metrics.map((m) => (
+                    <tr key={m.label}>
+                      <th scope="row">{m.label}</th>
+                      <td>{m.value}</td>
                     </tr>
                   ))}
                 </tbody>
