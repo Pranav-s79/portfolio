@@ -66,7 +66,7 @@ test('every featured project has a short case study', () => {
     assert.match(p.oneLine, /^[^.]{1,80}\.$/, `${p.slug} summary is one line`)
     assert.ok(cs.how && words(cs.how) <= 35, `${p.slug} how it works stays short`)
     assert.equal(cs.decisions, undefined, `${p.slug} has no key decisions section`)
-    assert.ok(cs.now || cs.metrics?.length, `${p.slug} current status`)
+    assert.ok(cs.now || cs.learned?.length, `${p.slug} current status or results`)
     assert.ok(Array.isArray(cs.next), `${p.slug} next steps`)
     assert.ok(p.facts?.length >= 2, `${p.slug} needs at least two key facts`)
     assert.ok(p.statusNote, `${p.slug} status note`)
@@ -148,9 +148,8 @@ test('NEXUS is featured, in progress, and owns the only architecture explorer', 
   // the speedups and the time are derived from the measured cycle counts
   const { CYCLES, toMs } = await import('../src/data/nexusDigits.js')
   assert.equal(nexus.facts[0].value, `${Math.round(CYCLES.dot.software / CYCLES.dot.mac)}×`)
-  const metrics = nexus.caseStudy.metrics.map((m) => m.value)
-  assert.ok(metrics.includes(`${toMs(CYCLES.digit.mac).toFixed(2)} ms`))
-  assert.ok(metrics.includes(`${(CYCLES.digit.software / CYCLES.digit.mac).toFixed(1)}×`))
+  assert.ok(nexus.facts.some((f) => f.value === `${toMs(CYCLES.digit.mac).toFixed(2)} ms`))
+  assert.match(nexus.caseStudy.learned.flat().join(' '), new RegExp(`${(CYCLES.digit.software / CYCLES.digit.mac).toFixed(1)}×`))
 
   const { blocks, nodes } = await import('../src/data/nexusArchitecture.js')
   const drawn = new Set(nodes.map(([id]) => id))

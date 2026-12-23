@@ -126,18 +126,20 @@ export const projects = [
     stack: ['SystemVerilog', 'Vivado', 'Verilator', 'Python'],
     facts: [
       { value: '17×', label: 'fewer cycles on dot products' },
-      { value: '8', label: 'hardware threads' },
-      { value: '24%', label: 'of a small FPGA (Basys 3)' },
+      { value: '96.1%', label: 'of digits read correctly' },
+      { value: '0.68 ms', label: 'per digit' },
+      { value: '4,921', label: 'LUTs on a Basys 3 FPGA' },
     ],
     repo: 'https://github.com/Pranav-s79/Nexus',
     demo: null,
     diagram: 'nexus',
     architecture: true,
     // Source: Nexus docs/INTEGRATION.md. 14,218 -> 837 cycles at 12.5 MHz, three
-    // identical board runs; 4,921 of 20,800 LUTs.
+    // identical board runs; 961 of 1,000 images right; mean 8,455 cycles per digit
+    // (31,425 without the multiply unit); 4,921 of 20,800 LUTs.
     caseStudy: {
       question: 'Where could dynamic hardware beat fixed hardware?',
-      how: 'Eight threads share two instruction paths, so one can wait while the others work. The multiply unit handles four numbers at a time.',
+      how: 'It takes a handwritten digit and says which number it is. Eight threads share the work, and a multiply unit handles four numbers at a time.',
       // Board runs, Nexus history at 023ab62, docs/experiments/MAC_ABLATION.md: 32
       // small multiplies 34 -> 10 cycles, 32 big ones 34 -> 34; 32 mixed ones at
       // 200 million/s (62.5 MHz, four fixed) against 100 million/s (75 MHz, hybrid).
@@ -145,14 +147,6 @@ export const projects = [
         ['Dynamic hardware only wins on small numbers.', 'It took 10 cycles instead of 34 on small ones, and saved nothing on big ones.'],
         ['Throughput matters more than clock speed.', 'On the same work, one multiplier design at 62.5 MHz did twice as much per second as another at 75 MHz.'],
         ['Fixing one bottleneck exposes the next.', 'Dot products got 17× faster, but a whole digit only 3.7×, because loading data now takes most of the time.'],
-      ],
-      // Board runs: 961 of 1,000 images; mean 8,455 cycles at 12.5 MHz, 31,425
-      // without the multiply unit; 4,921 of 20,800 LUTs.
-      metrics: [
-        { label: 'Digits read correctly', value: '96.1%' },
-        { label: 'Time per digit', value: '0.68 ms' },
-        { label: 'Fewer cycles per digit than the CPU alone', value: '3.7×' },
-        { label: 'LUTs', value: '4,921' },
       ],
       next: ['Give the multiply unit its own path to memory', 'Run at a faster clock'],
     },

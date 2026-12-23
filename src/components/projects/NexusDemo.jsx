@@ -34,7 +34,7 @@ function Bars({ title, rows }) {
   const max = Math.max(...rows.map((r) => r.value))
   return (
     <div className="nd-bars">
-      <h4>{title}</h4>
+      <h3>{title}</h3>
       <dl>
         {rows.map((r) => (
           <div key={r.label}>
@@ -97,7 +97,7 @@ function DrawStep({ pixels, setPixels, scores, digit, blank }) {
   return (
     <div className="nd-grid">
       <div>
-        <h4>Your digit</h4>
+        <h3>Your digit</h3>
         <div className="nd-square nd-pad">
           <canvas
             ref={pad}
@@ -127,11 +127,11 @@ function DrawStep({ pixels, setPixels, scores, digit, blank }) {
         </div>
       </div>
       <div>
-        <h4>What the chip sees</h4>
+        <h3>What the chip sees</h3>
         <Picture pixels={pixels} label="The digit shrunk to 14 by 14 pixels" />
       </div>
       <div>
-        <h4>Its answer</h4>
+        <h3>Its answer</h3>
         <div className="nd-answer">
           <ol aria-hidden="true">
             {scores.map((s, d) => (
@@ -155,8 +155,7 @@ function TileStep({ pixels, hidden }) {
   const [tick, setTick] = useState(0)
   const [playing, setPlaying] = useState(() => !calm())
   const work = useMemo(() => multiply(pixels, hidden, bits), [pixels, hidden, bits])
-  const at = tick % work.walk.length
-  const { joined, pairs, at: pixel } = work.walk[at]
+  const { joined, pairs, at } = work.walk[tick % work.walk.length]
 
   useEffect(() => {
     if (!playing || !inView) return
@@ -167,27 +166,16 @@ function TileStep({ pixels, hidden }) {
   return (
     <div className="nd-grid" ref={root}>
       <div>
-        <h4>Scanning your digit</h4>
-        <Picture pixels={pixels} at={pixel} label="The digit, with the four pixels being multiplied marked" />
+        <h3>Scanning your digit</h3>
+        <Picture pixels={pixels} at={at} label="The digit, with the four pixels being multiplied marked" />
         <div className="nd-actions">
           <button type="button" className="btn" onClick={() => setPlaying((p) => !p)}>
             {playing ? 'Pause' : 'Play'}
           </button>
-          <input
-            type="range"
-            min="0"
-            max={work.walk.length - 1}
-            value={at}
-            aria-label="Step through the digit"
-            onChange={(e) => {
-              setPlaying(false)
-              setTick(Number(e.target.value))
-            }}
-          />
         </div>
       </div>
       <div>
-        <h4>{joined ? 'Big numbers: joined' : 'Small numbers: split'}, {pairs.length} {pairs.length === 1 ? 'multiply' : 'multiplies'}</h4>
+        <h3>{joined ? 'Big numbers: joined' : 'Small numbers: split'}, {pairs.length} {pairs.length === 1 ? 'multiply' : 'multiplies'}</h3>
         <div className={joined ? 'nd-square nd-tiles is-joined' : 'nd-square nd-tiles'}>
           {[0, 1, 2, 3].map((t) => (
             <span key={t} className={joined || pairs[t] ? 'is-busy' : undefined}>
@@ -213,7 +201,7 @@ function TileStep({ pixels, hidden }) {
         rows={[
           { label: 'One fixed multiplier', value: work.one },
           { label: 'Dynamic tiles', value: work.dynamic, on: true },
-          { label: 'Four fixed multipliers', value: work.four },
+          { label: 'Four fixed (final chip)', value: work.four },
         ].map((r) => ({ ...r, text: count(r.value) }))}
       />
     </div>
@@ -258,24 +246,38 @@ function TogetherStep({ pixels, hidden, digit, blank }) {
   )
 }
 
+const DEMOS = ['Draw a digit', 'Dynamic hardware', 'Working together']
+
 // One digit, three looks: the answer, the dynamic multiplier NEXUS set out to
 // test, and the CPU and multiply unit that shipped.
 export default function NexusDemo() {
+  const [demo, setDemo] = useState(0)
   const [pixels, setPixels] = useState(samples[0])
   const result = useMemo(() => infer(pixels), [pixels])
   const blank = !pixels.some(Boolean)
 
   return (
-    <section className="nd" aria-label="Interactive demo">
-      <h2>Draw a digit</h2>
-      <DrawStep pixels={pixels} setPixels={setPixels} blank={blank} {...result} />
-
-      <h2>Can the hardware adapt?</h2>
-      <p>The final chip uses four fixed multipliers: about the same size, never slower.</p>
-      <TileStep pixels={pixels} hidden={result.hidden} />
-
-      <h2>Working together</h2>
-      <TogetherStep pixels={pixels} blank={blank} {...result} />
+    <section className="nd" aria-labelledby="demos">
+      <header className="nd-head">
+        <h2 id="demos">Demos</h2>
+        <div className="nd-tabs" role="group" aria-label="Choose a demo">
+          {DEMOS.map((name, i) => (
+            <button key={name} type="button" aria-pressed={demo === i} onClick={() => setDemo(i)}>
+              {name}
+            </button>
+          ))}
+        </div>
+      </header>
+      {/* all three stay mounted, so a drawing carries from one to the next */}
+      <div hidden={demo !== 0}>
+        <DrawStep pixels={pixels} setPixels={setPixels} blank={blank} {...result} />
+      </div>
+      <div hidden={demo !== 1}>
+        <TileStep pixels={pixels} hidden={result.hidden} />
+      </div>
+      <div hidden={demo !== 2}>
+        <TogetherStep pixels={pixels} blank={blank} {...result} />
+      </div>
     </section>
   )
 }

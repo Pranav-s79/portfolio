@@ -40,6 +40,53 @@ export default function ProjectDetail({ project: p, navigate }) {
     navigate(to)
   }
 
+  const isNexus = p.slug === 'nexus'
+  const question = (
+    <Section id="question" title="Research question">
+      <p className="case__question">{cs.question}</p>
+    </Section>
+  )
+  const how = (
+    <Section id="how" title={isNexus ? 'What it does' : 'How it works'}>
+      <p className="case__p">{cs.how}</p>
+    </Section>
+  )
+  const nextSteps = cs.next.length > 0 && (
+    <Section id="next" title="Next">
+      <ul className="case__next">
+        {cs.next.map((t) => (
+          <li key={t}>{t}</li>
+        ))}
+      </ul>
+    </Section>
+  )
+  const stats = (
+    <dl className={p.facts.length === 4 ? 'stats stats--four' : 'stats'}>
+      {p.facts.map((f) => (
+        <div key={f.label}>
+          <dt>{f.label}</dt>
+          <dd>{f.value}</dd>
+        </div>
+      ))}
+    </dl>
+  )
+  const figure = (Diagram || p.mediaGallery?.length > 0) && (
+    <div className="case__hero-figure">
+      {Diagram && (
+        <figure className="case__figure">
+          <Diagram />
+          {cs.diagramCaption && <figcaption>{cs.diagramCaption}</figcaption>}
+        </figure>
+      )}
+      {!Diagram && <ProjectMedia project={p} />}
+      {p.architecture && (
+        <a className="textlink" href={toHref(archHref)} onClick={go(archHref)}>
+          See the full architecture →
+        </a>
+      )}
+    </div>
+  )
+
   return (
     <article className="page case">
       <a className="case__back" href={toHref('/projects')} onClick={go('/projects')}>
@@ -76,41 +123,37 @@ export default function ProjectDetail({ project: p, navigate }) {
         )}
       </header>
 
-      <dl className="stats">
-        {p.facts.map((f) => (
-          <div key={f.label}>
-            <dt>{f.label}</dt>
-            <dd>{f.value}</dd>
+      {isNexus ? (
+        <>
+          <div className="case__ask">
+            {how}
+            {question}
           </div>
-        ))}
-      </dl>
-
-      <div className="case__ask">
-        <Section id="question" title="Research question">
-          <p className="case__question">{cs.question}</p>
-        </Section>
-        <Section id="how" title="How it works">
-          <p className="case__p">{cs.how}</p>
-        </Section>
-      </div>
-
-      {p.slug === 'nexus' && <NexusDemo />}
-
-      {(Diagram || p.mediaGallery?.length > 0) && (
-        <div className="case__hero-figure">
-          {Diagram && (
-            <figure className="case__figure">
-              <Diagram />
-              {cs.diagramCaption && <figcaption>{cs.diagramCaption}</figcaption>}
-            </figure>
-          )}
-          {!Diagram && <ProjectMedia project={p} />}
-          {p.architecture && (
-            <a className="textlink" href={toHref(archHref)} onClick={go(archHref)}>
-              See the full architecture →
-            </a>
-          )}
-        </div>
+          {stats}
+          <div className="case__ask">
+            <Section id="learned" title="What I learned">
+              <ul className="learned">
+                {cs.learned.map(([lead, detail]) => (
+                  <li key={lead}>
+                    <strong>{lead}</strong> {detail}
+                  </li>
+                ))}
+              </ul>
+            </Section>
+            {nextSteps}
+          </div>
+          {figure}
+          <NexusDemo />
+        </>
+      ) : (
+        <>
+          {stats}
+          <div className="case__ask">
+            {question}
+            {how}
+          </div>
+          {figure}
+        </>
       )}
 
       <div className="case__content">
@@ -120,49 +163,17 @@ export default function ProjectDetail({ project: p, navigate }) {
           </div>
         )}
 
-        {cs.learned && (
-          <Section id="learned" title="What I learned">
-            <ul className="learned">
-              {cs.learned.map(([lead, detail]) => (
-                <li key={lead}>
-                  <strong>{lead}</strong> {detail}
-                </li>
-              ))}
-            </ul>
-          </Section>
-        )}
-
-        <div className="case__pair">
-          <Section id="status" title="Current">
-            {cs.now && (
+        {!isNexus && (
+          <div className="case__pair">
+            <Section id="status" title="Current">
               <p className="case__p">
                 {cs.now}
                 {p.awards?.length > 0 && <> Won {p.awards.join(' and ')}.</>}
               </p>
-            )}
-            {cs.metrics && (
-              <table className="metrics">
-                <tbody>
-                  {cs.metrics.map((m) => (
-                    <tr key={m.label}>
-                      <th scope="row">{m.label}</th>
-                      <td>{m.value}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            )}
-          </Section>
-          {cs.next.length > 0 && (
-            <Section id="next" title="Next">
-              <ul className="case__next">
-                {cs.next.map((t) => (
-                  <li key={t}>{t}</li>
-                ))}
-              </ul>
             </Section>
-          )}
-        </div>
+            {nextSteps}
+          </div>
+        )}
 
         {cs.evidence?.output && (
           <details className="evidence">
